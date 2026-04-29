@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Zentab Settings</title>
+    <link rel="stylesheet" href="./options.css">
+  </head>
+  <body>
+    <main class="settings-shell">
+      <aside class="settings-nav">
+        <div class="brand">
+          <span>Z</span>
+          <div>
+            <strong>Zentab</strong>
+            <small>Settings</small>
+          </div>
+        </div>
+        <nav>
+          <a href="#appearance">Appearance</a>
+          <a href="#workspaces">Workspaces</a>
+          <a href="#shortcuts">Shortcuts</a>
+          <a href="#reset">Reset</a>
+        </nav>
+      </aside>
+
+      <section class="settings-content">
+        <header class="page-header">
+          <div>
+            <p>Local MV3 extension</p>
+            <h1>Zen experience controls</h1>
+          </div>
+          <button class="primary-button" id="openNewTabButton" type="button">Open Zentab</button>
+        </header>
+
+        <section class="settings-section" id="appearance">
+          <div class="section-copy">
+            <h2>Appearance</h2>
+            <p>Choose the quiet defaults used by the new tab page and page overlay.</p>
+          </div>
+          <div class="control-stack">
+            <label class="field">
+              <span>Theme</span>
+              <select id="themeSelect">
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+                <option value="system">Follow system</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Accent</span>
+              <input id="accentInput" type="color" value="#8bd3dd">
+            </label>
+            <label class="field">
+              <span>Sidebar default</span>
+              <select id="sidebarModeSelect">
+                <option value="expanded">Expanded</option>
+                <option value="collapsed">Collapsed</option>
+                <option value="auto">Auto hide</option>
+              </select>
+            </label>
+            <label class="toggle-row">
+              <input id="immersiveDefaultInput" type="checkbox">
+              <span>Enable focus mode by default</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-section" id="workspaces">
+          <div class="section-copy">
+            <h2>Workspaces</h2>
+            <p>Chrome cannot hide native tabs directly, so Zentab groups tabs and collapses inactive workspaces.</p>
+          </div>
+          <div class="list-editor">
+            <div class="inline-form">
+              <input id="workspaceNameInput" placeholder="Workspace name">
+              <select id="workspaceColorInput">
+                <option value="cyan">Cyan</option>
+                <option value="blue">Blue</option>
+                <option value="purple">Purple</option>
+                <option value="green">Green</option>
+                <option value="pink">Pink</option>
+                <option value="orange">Orange</option>
+                <option value="grey">Grey</option>
+              </select>
+              <button id="addWorkspaceButton" type="button">Add</button>
+            </div>
+            <div class="workspace-editor-list" id="workspaceEditorList"></div>
+          </div>
+        </section>
+
+        <section class="settings-section" id="shortcuts">
+          <div class="section-copy">
+            <h2>Quick links</h2>
+            <p>Shown on the Zentab new tab page. All links stay in local extension storage.</p>
+          </div>
+          <div class="list-editor">
+            <div class="inline-form">
+              <input id="shortcutTitleInput" placeholder="Title">
+              <input id="shortcutUrlInput" placeholder="https://example.com">
+              <button id="addShortcutButton" type="button">Add</button>
+            </div>
+            <div class="shortcut-editor-list" id="shortcutEditorList"></div>
+          </div>
+        </section>
+
+        <section class="settings-section danger-zone" id="reset">
+          <div class="section-copy">
+            <h2>Reset</h2>
+            <p>Restore default settings, workspaces, quick links, and tab mappings.</p>
+          </div>
+          <button class="danger-button" id="resetButton" type="button">Reset all settings</button>
+        </section>
+      </section>
+    </main>
+
+    <script type="module" src="./options.js"></script>
+  </body>
+</html>

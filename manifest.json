@@ -1,0 +1,88 @@
+{
+  "manifest_version": 3,
+  "name": "Zentab - Zen Experience Layer",
+  "version": "1.0.0",
+  "description": "A local Zen Browser inspired experience layer for Chrome: new tab, vertical tab overlay, workspaces, command palette, and focus mode.",
+  "icons": {
+    "16": "assets/icon16.png",
+    "32": "assets/icon32.png",
+    "48": "assets/icon48.png",
+    "128": "assets/icon128.png"
+  },
+  "action": {
+    "default_title": "Toggle Zentab sidebar",
+    "default_icon": {
+      "16": "assets/icon16.png",
+      "32": "assets/icon32.png",
+      "48": "assets/icon48.png",
+      "128": "assets/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/background/service-worker.js",
+    "type": "module"
+  },
+  "chrome_url_overrides": {
+    "newtab": "src/newtab/newtab.html"
+  },
+  "options_page": "src/options/options.html",
+  "permissions": [
+    "storage",
+    "tabs",
+    "tabGroups"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "src/content/content-script.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/content/content-style.css",
+        "assets/*"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ]
+    }
+  ],
+  "commands": {
+    "toggle-sidebar": {
+      "suggested_key": {
+        "default": "Alt+Shift+Z"
+      },
+      "description": "Toggle Zentab sidebar overlay"
+    },
+    "open-command-palette": {
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      },
+      "description": "Open Zentab command palette"
+    },
+    "new-zen-tab": {
+      "suggested_key": {
+        "default": "Alt+Shift+N"
+      },
+      "description": "Open a Zentab new tab"
+    },
+    "toggle-focus-mode": {
+      "suggested_key": {
+        "default": "Alt+Shift+I"
+      },
+      "description": "Toggle Zentab focus mode on the current page"
+    }
+  }
+}
