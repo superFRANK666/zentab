@@ -1,4 +1,4 @@
-import { DEFAULT_SEARCH_URL } from "./constants.js";
+import { SEARCH_ENGINES } from "./constants.js";
 
 export function sendRuntimeMessage(message) {
   return new Promise((resolve) => {
@@ -9,7 +9,7 @@ export function sendRuntimeMessage(message) {
           resolve({ ok: false, error: error.message });
           return;
         }
-        resolve(response || { ok: true });
+        resolve(response || { ok: false, error: "No response from Zentab." });
       });
     } catch (error) {
       resolve({ ok: false, error: error.message || String(error) });
@@ -27,16 +27,18 @@ export function isProbablyUrl(value) {
   return /^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?(\/.*)?$/i.test(input);
 }
 
-export function toNavigationUrl(value) {
+export function toNavigationUrl(value, engine = "google") {
   const input = String(value || "").trim();
   if (!input) return "about:blank";
   if (isProbablyUrl(input)) {
     if (/^(https?:\/\/|file:\/\/|chrome:\/\/|edge:\/\/|about:)/i.test(input)) {
       return input;
     }
-    return `https://${input}`;
+    const scheme = /^(localhost|127\.0\.0\.1)(:|\/|$)/i.test(input) ? "http" : "https";
+    return `${scheme}://${input}`;
   }
-  return `${DEFAULT_SEARCH_URL}${encodeURIComponent(input)}`;
+  const base = Object.hasOwn(SEARCH_ENGINES, engine) ? SEARCH_ENGINES[engine] : SEARCH_ENGINES.google;
+  return `${base}${encodeURIComponent(input)}`;
 }
 
 export function cleanTitle(tab) {
@@ -51,8 +53,4 @@ export function displayUrl(url = "") {
   } catch {
     return url.replace(/^https?:\/\//, "").split("/")[0] || "New tab";
   }
-}
-
-export function fallbackFavicon(runtimeUrlFactory) {
-  return runtimeUrlFactory ? runtimeUrlFactory("assets/icon32.png") : "";
 }

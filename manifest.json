@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Zentab - Zen Experience Layer",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "minimum_chrome_version": "111",
   "description": "A local Zen Browser inspired experience layer for Chrome: new tab, vertical tab overlay, workspaces, command palette, and focus mode.",
   "icons": {
     "16": "assets/icon16.png",
@@ -42,6 +43,7 @@
         "https://*/*"
       ],
       "js": [
+        "src/shared/palette.js",
         "src/content/content-script.js"
       ],
       "run_at": "document_idle"
@@ -50,8 +52,7 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "src/content/content-style.css",
-        "assets/*"
+        "src/content/content-style.css"
       ],
       "matches": [
         "http://*/*",

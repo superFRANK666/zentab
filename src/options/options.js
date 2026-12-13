@@ -1,5 +1,5 @@
 import { MESSAGE_TYPES, TAB_GROUP_COLORS } from "../shared/constants.js";
-import { sendRuntimeMessage, toNavigationUrl } from "../shared/tabs.js";
+import { isProbablyUrl, sendRuntimeMessage, toNavigationUrl } from "../shared/tabs.js";
 import { applyTheme, createToast, qs } from "../shared/ui.js";
 
 const MSG = MESSAGE_TYPES;
@@ -25,6 +25,7 @@ async function init() {
 function bindElements() {
   for (const id of [
     "openNewTabButton",
+    "searchEngineSelect",
     "themeSelect",
     "accentInput",
     "sidebarModeSelect",
@@ -44,10 +45,12 @@ function bindElements() {
 }
 
 function bindEvents() {
-  elements.openNewTabButton.addEventListener("click", () => {
-    sendRuntimeMessage({ type: MSG.newTab });
+  elements.openNewTabButton.addEventListener("click", async () => {
+    const result = await sendRuntimeMessage({ type: MSG.newTab });
+    if (!result.ok) toast(result.error);
   });
 
+  elements.searchEngineSelect.addEventListener("change", saveAppearance);
   elements.themeSelect.addEventListener("change", saveAppearance);
   elements.accentInput.addEventListener("input", saveAppearanceDebounced);
   elements.sidebarModeSelect.addEventListener("change", saveAppearance);
@@ -71,16 +74,20 @@ async function refresh() {
     return;
   }
 
+  const linksChanged = JSON.stringify(state.settings?.shortcuts) !== JSON.stringify(response.settings.shortcuts);
+  const workspacesChanged = JSON.stringify(state.workspaces) !== JSON.stringify(response.workspaces)
+    || state.activeWorkspaceId !== response.activeWorkspaceId;
   state.settings = response.settings;
   state.workspaces = response.workspaces || [];
   state.activeWorkspaceId = response.activeWorkspaceId;
   applyTheme(state.settings);
-  fillAppearance();
-  renderWorkspaces();
-  renderShortcuts();
+  if (!state.saveTimer) fillAppearance();
+  if (workspacesChanged) renderWorkspaces();
+  if (linksChanged) renderShortcuts();
 }
 
 function fillAppearance() {
+  elements.searchEngineSelect.value = state.settings.searchEngine;
   elements.themeSelect.value = state.settings.theme || "dark";
   elements.accentInput.value = state.settings.accent || "#8bd3dd";
   elements.sidebarModeSelect.value = state.settings.sidebarMode || "expanded";
@@ -89,6 +96,7 @@ function fillAppearance() {
 
 function collectAppearance() {
   return {
+    searchEngine: elements.searchEngineSelect.value,
     theme: elements.themeSelect.value,
     accent: elements.accentInput.value,
     sidebarMode: elements.sidebarModeSelect.value,
@@ -96,9 +104,20 @@ function collectAppearance() {
   };
 }
 
-async function saveAppearance() {
-  const patch = collectAppearance();
-  applyTheme(patch);
+async function saveAppearance(event) {
+  const fields = {
+    themeSelect: "theme",
+    searchEngineSelect: "searchEngine",
+    sidebarModeSelect: "sidebarMode",
+    immersiveDefaultInput: "immersiveDefault"
+  };
+  const key = fields[event?.target.id] || "accent";
+  const appearance = collectAppearance();
+  const patch = { [key]: appearance[key] };
+  if (state.saveTimer) patch.accent = appearance.accent;
+  clearTimeout(state.saveTimer);
+  state.saveTimer = 0;
+  applyTheme(appearance);
   const response = await sendRuntimeMessage({ type: MSG.updateSettings, settings: patch });
   if (!response.ok) {
     toast(response.error || "Could not save settings.");
@@ -122,19 +141,22 @@ function renderWorkspaces() {
     row.className = "editor-row";
 
     const nameInput = document.createElement("input");
+    nameInput.setAttribute("aria-label", "Workspace name");
     nameInput.value = workspace.name;
     nameInput.maxLength = 32;
     nameInput.addEventListener("change", async () => {
-      await sendRuntimeMessage({
+      const result = await sendRuntimeMessage({
         type: MSG.workspaceRename,
         workspaceId: workspace.id,
         name: nameInput.value
       });
+      if (!result.ok) return toast(result.error);
       toast("Workspace renamed.");
       await refresh();
     });
 
     const colorSelect = document.createElement("select");
+    colorSelect.setAttribute("aria-label", "Workspace color");
     for (const color of TAB_GROUP_COLORS) {
       const option = document.createElement("option");
       option.value = color;
@@ -143,12 +165,12 @@ function renderWorkspaces() {
       colorSelect.append(option);
     }
     colorSelect.addEventListener("change", async () => {
-      await sendRuntimeMessage({
+      const result = await sendRuntimeMessage({
         type: MSG.workspaceRename,
         workspaceId: workspace.id,
-        name: workspace.name,
         color: colorSelect.value
       });
+      if (!result.ok) return toast(result.error);
       toast("Workspace updated.");
       await refresh();
     });
@@ -160,17 +182,19 @@ function renderWorkspaces() {
     switchButton.type = "button";
     switchButton.textContent = workspace.id === state.activeWorkspaceId ? "On" : "Go";
     switchButton.addEventListener("click", async () => {
-      await sendRuntimeMessage({ type: MSG.workspaceSwitch, workspaceId: workspace.id });
+      const result = await sendRuntimeMessage({ type: MSG.workspaceSwitch, workspaceId: workspace.id });
+      if (!result.ok) return toast(result.error);
       await refresh();
     });
 
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
-    deleteButton.textContent = "Del";
+    deleteButton.textContent = "Delete";
     deleteButton.disabled = state.workspaces.length <= 1;
     deleteButton.addEventListener("click", async () => {
       if (!window.confirm(`Delete workspace "${workspace.name}"? Tabs will move to another workspace.`)) return;
-      await sendRuntimeMessage({ type: MSG.workspaceDelete, workspaceId: workspace.id });
+      const result = await sendRuntimeMessage({ type: MSG.workspaceDelete, workspaceId: workspace.id });
+      if (!result.ok) return toast(result.error);
       toast("Workspace deleted.");
       await refresh();
     });
@@ -203,10 +227,12 @@ function renderShortcuts() {
     row.className = "editor-row";
 
     const titleInput = document.createElement("input");
+    titleInput.setAttribute("aria-label", "Shortcut title");
     titleInput.value = shortcut.title;
     titleInput.maxLength = 48;
 
     const urlInput = document.createElement("input");
+    urlInput.setAttribute("aria-label", "Shortcut address");
     urlInput.value = shortcut.url;
 
     const actions = document.createElement("div");
@@ -216,14 +242,15 @@ function renderShortcuts() {
     saveButton.type = "button";
     saveButton.textContent = "Save";
     saveButton.addEventListener("click", async () => {
-      shortcut.title = titleInput.value.trim() || "Link";
-      shortcut.url = toNavigationUrl(urlInput.value);
-      await saveShortcuts(shortcuts);
+      if (!validAddress(urlInput.value)) return toast("Enter a valid address.");
+      await saveShortcuts(shortcuts.map(item => item.id === shortcut.id ? {
+        ...item, title: titleInput.value.trim() || "Link", url: toNavigationUrl(urlInput.value)
+      } : item));
     });
 
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
-    deleteButton.textContent = "Del";
+    deleteButton.textContent = "Delete";
     deleteButton.addEventListener("click", async () => {
       await saveShortcuts(shortcuts.filter((item) => item.id !== shortcut.id));
     });
@@ -231,6 +258,16 @@ function renderShortcuts() {
     actions.append(saveButton, deleteButton);
     row.append(titleInput, urlInput, actions);
     elements.shortcutEditorList.append(row);
+  }
+}
+
+function validAddress(value) {
+  if (!isProbablyUrl(value)) return false;
+  try {
+    new URL(toNavigationUrl(value));
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -242,6 +279,7 @@ async function addShortcut() {
     return;
   }
 
+  if (!validAddress(url)) return toast("Enter a valid address.");
   const shortcuts = [
     ...(state.settings.shortcuts || []),
     {
@@ -250,14 +288,15 @@ async function addShortcut() {
       url: toNavigationUrl(url)
     }
   ];
+  if (!await saveShortcuts(shortcuts)) return;
   elements.shortcutTitleInput.value = "";
   elements.shortcutUrlInput.value = "";
-  await saveShortcuts(shortcuts);
 }
 
 async function saveShortcuts(shortcuts) {
   const response = await sendRuntimeMessage({
     type: MSG.updateSettings,
+    previousShortcuts: state.settings.shortcuts,
     settings: { shortcuts }
   });
   if (!response.ok) {
@@ -267,10 +306,13 @@ async function saveShortcuts(shortcuts) {
   state.settings = response.settings;
   toast("Quick links saved.");
   renderShortcuts();
+  return true;
 }
 
 async function resetAll() {
   if (!window.confirm("Reset all Zentab settings and workspace mappings?")) return;
+  clearTimeout(state.saveTimer);
+  state.saveTimer = 0;
   const response = await sendRuntimeMessage({ type: MSG.resetAll });
   if (!response.ok) {
     toast(response.error || "Reset failed.");

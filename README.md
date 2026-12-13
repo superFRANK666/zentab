@@ -10,10 +10,12 @@ Workspace switching is implemented with tab grouping: the active workspace group
 
 ## Install
 
+Use Chrome 111 or newer on desktop.
+
 1. Open `chrome://extensions`.
 2. Enable `Developer mode`.
 3. Click `Load unpacked`.
-4. Select the `zen-chrome-extension` folder.
+4. Select the `zentab` folder.
 
 No build step, server, paid API, or remote dependency is required.
 
@@ -22,7 +24,8 @@ No build step, server, paid API, or remote dependency is required.
 - Open a new tab to see the Zentab start page.
 - On normal `http` and `https` pages, use the left edge handle or shortcut to open the overlay.
 - Click vertical tabs to switch, `×` to close, `+` to create a tab.
-- Use the command palette from the new tab page or overlay.
+- Search open tabs by title or address in the command palette. Use ↑/↓ and Enter to switch, or Escape to dismiss.
+- Focus affects the current page. Settings controls the default. In Auto hide mode, clicking outside an unpinned sidebar closes it.
 - Configure theme, accent, sidebar behavior, workspaces, shortcuts, and reset from the extension options page.
 
 ## Default Shortcuts
@@ -37,7 +40,7 @@ Chrome Manifest V3 allows at most 4 registered extension commands. Workspace swi
 ## Files
 
 ```text
-zen-chrome-extension/
+zentab/
   manifest.json
   README.md
   assets/
@@ -59,7 +62,7 @@ zen-chrome-extension/
     shared/storage.js
     shared/tabs.js
     shared/workspaces.js
-    shared/commands.js
+    shared/palette.js
     shared/ui.js
 ```
 
@@ -76,7 +79,9 @@ zen-chrome-extension/
 - Overlay cannot run on `chrome://`, Chrome Web Store, extension pages from other extensions, or restricted pages.
 - Workspaces are approximate because Chrome does not let extensions truly hide arbitrary tabs.
 - Focus mode is intentionally gentle and may not catch every sticky header or ad container.
-- New tab search uses Google URL search because Chrome extensions cannot invoke the user's default search engine directly from page JavaScript.
+- Search defaults to Google. Choose Bing, DuckDuckGo or Baidu in Settings. Search terms are sent to the selected engine only on submission.
+- Workspace selection is shared across windows. Counts and search results reflect the current window. Pinned tabs remain available across workspaces.
+- Zentab manages only groups it created in the current browser session. Existing groups, including groups restored after restart, are left alone. Tab IDs are session-specific, so membership is not guaranteed across restarts.
 
 ## Extension Ideas
 
@@ -85,3 +90,16 @@ zen-chrome-extension/
 - Import/export settings JSON.
 - Optional side panel support for Chrome versions where the Side Panel API is preferred.
 - Richer command palette fuzzy search and aliases.
+
+## Development checks
+
+Use Node.js 22.12+ for the core tests. Browser checks use a temporary profile and require Playwright only for development.
+
+```sh
+node --test tests/core.test.mjs
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+node tests/browser.cjs
+```
+
+To use an existing Chrome for Testing binary, set `CHROMIUM_PATH` to its executable path.

@@ -43,6 +43,7 @@ export const DEFAULT_SHORTCUTS = Object.freeze([
 export const DEFAULT_SETTINGS = Object.freeze({
   version: 1,
   theme: "dark",
+  searchEngine: "google",
   accent: "#8bd3dd",
   sidebarMode: "expanded",
   immersiveDefault: false,
@@ -86,4 +87,9 @@ export const TAB_GROUP_COLORS = Object.freeze([
 ]);
 
 export const NEWTAB_PATH = "src/newtab/newtab.html";
-export const DEFAULT_SEARCH_URL = "https://www.google.com/search?q=";
+export const SEARCH_ENGINES = Object.freeze({
+  google: "https://www.google.com/search?q=",
+  bing: "https://www.bing.com/search?q=",
+  duckduckgo: "https://duckduckgo.com/?q=",
+  baidu: "https://www.baidu.com/s?wd="
+});

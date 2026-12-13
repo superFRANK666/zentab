@@ -1,6 +1,8 @@
 import {
   DEFAULT_SETTINGS,
+  SEARCH_ENGINES,
   DEFAULT_WORKSPACES,
+  TAB_GROUP_COLORS,
   STORAGE_KEYS
 } from "./constants.js";
 
@@ -13,61 +15,13 @@ export function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+// Propagate failures so an unavailable store cannot be mistaken for a fresh install.
 export function storageGet(keys) {
-  return new Promise((resolve) => {
-    try {
-      chrome.storage.local.get(keys, (result) => {
-        const error = chrome.runtime.lastError;
-        if (error) {
-          console.warn("[Zentab] storage.get failed:", error.message);
-          resolve({});
-          return;
-        }
-        resolve(result || {});
-      });
-    } catch (error) {
-      console.warn("[Zentab] storage.get exception:", error);
-      resolve({});
-    }
-  });
+  return chrome.storage.local.get(keys);
 }
 
 export function storageSet(values) {
-  return new Promise((resolve) => {
-    try {
-      chrome.storage.local.set(values, () => {
-        const error = chrome.runtime.lastError;
-        if (error) {
-          console.warn("[Zentab] storage.set failed:", error.message);
-          resolve(false);
-          return;
-        }
-        resolve(true);
-      });
-    } catch (error) {
-      console.warn("[Zentab] storage.set exception:", error);
-      resolve(false);
-    }
-  });
-}
-
-export function storageClear() {
-  return new Promise((resolve) => {
-    try {
-      chrome.storage.local.clear(() => {
-        const error = chrome.runtime.lastError;
-        if (error) {
-          console.warn("[Zentab] storage.clear failed:", error.message);
-          resolve(false);
-          return;
-        }
-        resolve(true);
-      });
-    } catch (error) {
-      console.warn("[Zentab] storage.clear exception:", error);
-      resolve(false);
-    }
-  });
+  return chrome.storage.local.set(values);
 }
 
 export function normalizeSettings(settings = {}) {
@@ -98,19 +52,27 @@ export function normalizeSettings(settings = {}) {
     merged.accent = DEFAULT_SETTINGS.accent;
   }
 
+  if (!Object.hasOwn(SEARCH_ENGINES, merged.searchEngine)) merged.searchEngine = DEFAULT_SETTINGS.searchEngine;
   merged.immersiveDefault = Boolean(merged.immersiveDefault);
   return merged;
 }
 
+function uniqueId(value, ids) {
+  const id = typeof value === "string" && value && !ids.has(value) ? value : createId("ws");
+  ids.add(id);
+  return id;
+}
+
 export function normalizeWorkspaces(workspaces = []) {
-  const source = Array.isArray(workspaces) && workspaces.length
-    ? workspaces
+  const source = Array.isArray(workspaces) ? workspaces.filter(item => item && typeof item === "object") : [];
+  const entries = source.length ? source
     : clone(DEFAULT_WORKSPACES);
 
-  return source.map((workspace, index) => ({
-    id: workspace.id || createId("ws"),
+  const ids = new Set();
+  return entries.map((workspace, index) => ({
+    id: uniqueId(workspace.id, ids),
     name: String(workspace.name || `Workspace ${index + 1}`).slice(0, 32),
-    color: workspace.color || DEFAULT_WORKSPACES[index % DEFAULT_WORKSPACES.length].color || "grey",
+    color: TAB_GROUP_COLORS.includes(workspace.color) ? workspace.color : "grey",
     tabIds: Array.isArray(workspace.tabIds)
       ? workspace.tabIds.map((tabId) => Number(tabId)).filter(Number.isFinite)
       : [],
@@ -154,8 +116,11 @@ export async function ensureDefaults() {
   return state;
 }
 
-export async function updateSettingsPatch(patch) {
+export async function updateSettingsPatch(patch, previousShortcuts) {
   const state = await getZenState();
+  if (patch.shortcuts && JSON.stringify(previousShortcuts) !== JSON.stringify(state.settings.shortcuts)) {
+    throw new Error("Quick links changed in another window. Reload before saving.");
+  }
   const settings = normalizeSettings({
     ...state.settings,
     ...(patch || {})

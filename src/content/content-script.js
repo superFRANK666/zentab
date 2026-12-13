@@ -7,11 +7,8 @@
     closeCurrentTab: "ZEN_CLOSE_CURRENT_TAB",
     newTab: "ZEN_NEW_TAB",
     openOptions: "ZEN_OPEN_OPTIONS",
-    updateSettings: "ZEN_UPDATE_SETTINGS",
     workspaceCreate: "ZEN_WORKSPACE_CREATE",
     workspaceSwitch: "ZEN_WORKSPACE_SWITCH",
-    workspaceNext: "ZEN_WORKSPACE_NEXT",
-    workspacePrev: "ZEN_WORKSPACE_PREV",
     toggleSidebar: "ZEN_TOGGLE_SIDEBAR",
     openCommandPalette: "ZEN_OPEN_COMMAND_PALETTE",
     toggleImmersive: "ZEN_TOGGLE_IMMERSIVE",
@@ -30,10 +27,8 @@
     visible: false,
     collapsed: false,
     pinned: false,
-    visibilityInitialized: false,
     immersive: false,
-    commands: [],
-    selectedCommand: 0
+    commands: []
   };
 
   const host = document.createElement("div");
@@ -44,7 +39,7 @@
   host.style.pointerEvents = "none";
   host.style.colorScheme = "dark";
 
-  const shadow = host.attachShadow({ mode: "open" });
+  const shadow = host.attachShadow({ mode: "closed" });
   shadow.innerHTML = `
     <link rel="stylesheet" href="${chrome.runtime.getURL("src/content/content-style.css")}">
     <button class="zen-edge-handle" id="edgeHandle" type="button" title="Open Zentab">Z</button>
@@ -79,11 +74,11 @@
     </aside>
     <section class="zen-palette" id="palette" aria-hidden="true">
       <div class="zen-palette-panel" role="dialog" aria-modal="true" aria-label="Command palette">
-        <input id="paletteInput" autocomplete="off" spellcheck="false" placeholder="Type a command">
+        <input id="paletteInput" autocomplete="off" spellcheck="false" placeholder="Search commands and open tabs">
         <div class="zen-palette-list" id="paletteList"></div>
       </div>
     </section>
-    <div class="zen-toast" id="toast"></div>
+    <div class="zen-toast" id="toast" role="status"></div>
   `;
 
   const elements = {};
@@ -110,12 +105,17 @@
     elements[id] = shadow.getElementById(id);
   }
 
+  const palette = createZenPalette({ elements, prefix: "zen-", commands: () => state.commands, onError: notify });
+  let revision = 0;
   let toastTimer = 0;
+  const lightMode = matchMedia("(prefers-color-scheme: light)");
+  lightMode.addEventListener("change", render);
+  elements.sidebar.inert = true;
 
   document.documentElement.append(host);
   injectImmersiveStyle();
   bindEvents();
-  refresh().catch((error) => notify(error.message || "Zentab failed to load."));
+  if (!document.hidden) refresh();
 
   function bindEvents() {
     elements.edgeHandle.addEventListener("click", () => setSidebarVisible(true));
@@ -123,42 +123,27 @@
     elements.brandButton.addEventListener("click", toggleCollapsed);
     elements.pinButton.addEventListener("click", togglePinned);
     elements.newTabButton.addEventListener("click", () => request({ type: MSG.newTab }));
-    elements.paletteButton.addEventListener("click", openPalette);
+    elements.paletteButton.addEventListener("click", palette.open);
     elements.immersiveButton.addEventListener("click", toggleImmersive);
     elements.addWorkspaceButton.addEventListener("click", createWorkspaceFromPrompt);
 
-    elements.palette.addEventListener("click", (event) => {
-      if (event.target === elements.palette) closePalette();
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) refresh();
     });
-    elements.paletteInput.addEventListener("input", () => {
-      state.selectedCommand = 0;
-      renderPalette();
+    document.addEventListener("keydown", event => {
+      if (event.isTrusted && event.key === "Escape" && !event.isComposing && !state.pinned) {
+        setSidebarVisible(false);
+      }
     });
-    elements.paletteInput.addEventListener("keydown", handlePaletteKeydown);
-
-    document.addEventListener("keydown", (event) => {
-      if (event.altKey && event.shiftKey && event.key.toLowerCase() === "p") {
-        event.preventDefault();
-        openPalette();
-      }
-      if (event.altKey && event.shiftKey && event.key.toLowerCase() === "z") {
-        event.preventDefault();
-        toggleSidebar();
-      }
-      if (event.altKey && event.shiftKey && event.key.toLowerCase() === "i") {
-        event.preventDefault();
-        toggleImmersive();
-      }
-      if (event.key === "Escape") {
-        if (elements.palette.classList.contains("is-open")) closePalette();
-        else if (!state.pinned) setSidebarVisible(false);
-      }
+    document.addEventListener("pointerdown", event => {
+      if (event.isTrusted && state.visible && state.settings?.sidebarMode === "auto" &&
+          !state.pinned && !event.composedPath().includes(host)) setSidebarVisible(false);
     }, true);
 
     chrome.runtime.onMessage.addListener((message) => {
-      if (!message) return;
+      if (!message || document.hidden) return;
       if (message.type === MSG.toggleSidebar) toggleSidebar();
-      if (message.type === MSG.openCommandPalette) openPalette();
+      if (message.type === MSG.openCommandPalette) palette.open();
       if (message.type === MSG.toggleImmersive) toggleImmersive();
       if ([MSG.tabsChanged, MSG.stateChanged, MSG.settingsChanged].includes(message.type)) {
         refresh();
@@ -166,7 +151,13 @@
     });
   }
 
-  function request(message) {
+  async function request(message) {
+    const response = await send(message);
+    if (!response.ok) notify(response.error || "Action failed.");
+    return response;
+  }
+
+  function send(message) {
     return new Promise((resolve) => {
       try {
         chrome.runtime.sendMessage(message, (response) => {
@@ -175,7 +166,7 @@
             resolve({ ok: false, error: error.message });
             return;
           }
-          resolve(response || { ok: true });
+          resolve(response || { ok: false, error: "No response from Zentab." });
         });
       } catch (error) {
         resolve({ ok: false, error: error.message || String(error) });
@@ -184,31 +175,36 @@
   }
 
   async function refresh() {
-    const response = await request({ type: MSG.getBootstrap });
+    const current = ++revision;
+    const response = await send({ type: MSG.getBootstrap });
+    if (current !== revision) return;
     if (!response.ok) {
       notify(response.error || "Unable to read tabs.");
       return;
     }
 
+    const previous = state.settings;
     state.settings = response.settings || {};
     state.workspaces = response.workspaces || [];
     state.activeWorkspaceId = response.activeWorkspaceId;
     state.tabs = response.tabs || [];
-    state.collapsed = state.settings.sidebarMode === "collapsed";
-
-    if (!state.visibilityInitialized) {
+    if (previous?.sidebarMode !== state.settings.sidebarMode) {
+      state.collapsed = state.settings.sidebarMode === "collapsed";
       state.visible = state.settings.sidebarMode !== "auto";
-      state.visibilityInitialized = true;
     }
-
-    if (state.settings.immersiveDefault !== state.immersive) {
-      applyImmersive(Boolean(state.settings.immersiveDefault));
+    if (previous?.immersiveDefault !== state.settings.immersiveDefault) {
+      applyImmersive(state.settings.immersiveDefault);
     }
-
     render();
   }
 
   function render() {
+    if (!state.settings) return;
+    host.dataset.theme = state.settings.theme === "system" ? (lightMode.matches ? "light" : "dark") : state.settings.theme;
+    elements.sidebar.inert = !state.visible;
+    elements.edgeHandle.inert = state.visible;
+    elements.pinButton.setAttribute("aria-pressed", state.pinned);
+    elements.immersiveButton.setAttribute("aria-pressed", state.immersive);
     const activeWorkspace = state.workspaces.find((workspace) => workspace.id === state.activeWorkspaceId);
     elements.workspaceLabel.textContent = activeWorkspace?.name || "Workspace";
     elements.sidebar.style.setProperty("--accent", state.settings.accent || "#8bd3dd");
@@ -219,10 +215,12 @@
     elements.edgeHandle.classList.toggle("is-hidden", state.visible);
     elements.immersiveButton.classList.toggle("is-active", state.immersive);
     elements.pinButton.classList.toggle("is-active", state.pinned);
-    renderWorkspaces();
-    renderTabs();
+    if (state.visible) {
+      renderWorkspaces();
+      renderTabs();
+    }
     buildCommands();
-    renderPalette();
+    palette.render();
   }
 
   function renderWorkspaces() {
@@ -230,6 +228,7 @@
     for (const workspace of state.workspaces) {
       const button = document.createElement("button");
       button.className = "zen-workspace-item";
+      button.title = workspace.name;
       button.type = "button";
       button.classList.toggle("is-active", workspace.id === state.activeWorkspaceId);
       button.addEventListener("click", async () => {
@@ -269,9 +268,8 @@
       item.classList.toggle("is-active", tab.active);
       item.addEventListener("click", () => request({ type: MSG.activateTab, tabId: tab.id }));
 
-      const favicon = document.createElement("img");
-      favicon.alt = "";
-      favicon.src = tab.favIconUrl || chrome.runtime.getURL("assets/icon32.png");
+      item.title = tab.title;
+      const favicon = zenTabIcon(tab);
 
       const copy = document.createElement("span");
       copy.className = "zen-tab-copy";
@@ -281,7 +279,9 @@
       url.textContent = displayUrl(tab.url || "");
       copy.append(title, url);
 
-      const close = document.createElement("span");
+      const close = document.createElement("button");
+      close.type = "button";
+      close.setAttribute("aria-label", "Close " + tab.title);
       close.className = "zen-close-tab";
       close.textContent = "×";
       close.title = "Close tab";
@@ -290,8 +290,11 @@
         request({ type: MSG.closeTab, tabId: tab.id });
       });
 
-      item.append(favicon, copy, close);
-      elements.tabList.append(item);
+      const row = document.createElement("div");
+      row.className = "zen-tab-row";
+      item.append(favicon, copy);
+      row.append(item, close);
+      elements.tabList.append(row);
     }
   }
 
@@ -386,85 +389,9 @@
         keywords: "focus ads sticky",
         run: toggleImmersive
       },
-      ...workspaceCommands
+      ...workspaceCommands,
+      ...zenTabCommands(state.tabs, tabId => request({ type: MSG.activateTab, tabId }))
     ];
-  }
-
-  function filterCommands(query) {
-    const needle = String(query || "").trim().toLowerCase();
-    if (!needle) return state.commands;
-    return state.commands.filter((command) => (
-      `${command.title} ${command.subtitle || ""} ${command.keywords || ""}`.toLowerCase().includes(needle)
-    ));
-  }
-
-  function renderPalette() {
-    const commands = filterCommands(elements.paletteInput.value);
-    state.selectedCommand = clampSelection(state.selectedCommand, commands.length);
-    elements.paletteList.replaceChildren();
-
-    for (const [index, command] of commands.entries()) {
-      const button = document.createElement("button");
-      button.className = "zen-palette-item";
-      button.type = "button";
-      button.classList.toggle("is-selected", index === state.selectedCommand);
-      button.addEventListener("click", () => runCommand(command));
-      const title = document.createElement("strong");
-      title.textContent = command.title;
-      const subtitle = document.createElement("span");
-      subtitle.textContent = command.subtitle || "";
-      button.append(title, subtitle);
-      elements.paletteList.append(button);
-    }
-  }
-
-  function clampSelection(index, length) {
-    if (length <= 0) return 0;
-    if (index < 0) return length - 1;
-    if (index >= length) return 0;
-    return index;
-  }
-
-  function handlePaletteKeydown(event) {
-    const commands = filterCommands(elements.paletteInput.value);
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      state.selectedCommand = clampSelection(state.selectedCommand + 1, commands.length);
-      renderPalette();
-    }
-    if (event.key === "ArrowUp") {
-      event.preventDefault();
-      state.selectedCommand = clampSelection(state.selectedCommand - 1, commands.length);
-      renderPalette();
-    }
-    if (event.key === "Enter") {
-      event.preventDefault();
-      const command = commands[state.selectedCommand];
-      if (command) runCommand(command);
-    }
-  }
-
-  async function runCommand(command) {
-    closePalette();
-    try {
-      await command.run();
-    } catch (error) {
-      notify(error.message || "Command failed.");
-    }
-  }
-
-  function openPalette() {
-    state.selectedCommand = 0;
-    elements.paletteInput.value = "";
-    elements.palette.classList.add("is-open");
-    elements.palette.setAttribute("aria-hidden", "false");
-    renderPalette();
-    setTimeout(() => elements.paletteInput.focus(), 0);
-  }
-
-  function closePalette() {
-    elements.palette.classList.remove("is-open");
-    elements.palette.setAttribute("aria-hidden", "true");
   }
 
   async function copyCurrentUrl() {
@@ -478,26 +405,23 @@
       input.style.opacity = "0";
       document.body.append(input);
       input.select();
-      document.execCommand("copy");
-      input.remove();
-      notify("URL copied.");
+      try {
+        notify(document.execCommand("copy") ? "URL copied." : "Clipboard unavailable.");
+      } finally {
+        input.remove();
+      }
     }
   }
 
-  async function toggleImmersive() {
+  function toggleImmersive() {
     applyImmersive(!state.immersive);
-    const response = await request({
-      type: MSG.updateSettings,
-      settings: { immersiveDefault: state.immersive }
-    });
-    if (!response.ok) notify(response.error || "Could not save focus mode.");
+    render();
   }
 
   function applyImmersive(enabled) {
     state.immersive = Boolean(enabled);
     document.documentElement.classList.toggle("zen-immersive-mode", state.immersive);
-    if (state.immersive) markDistractingElements();
-    render();
+    if (state.immersive && document.body) markDistractingElements();
   }
 
   function injectImmersiveStyle() {
@@ -515,14 +439,6 @@
         opacity: 1 !important;
         filter: none !important;
       }
-      html.zen-immersive-mode iframe[src*="ads"],
-      html.zen-immersive-mode iframe[id*="ad"],
-      html.zen-immersive-mode [aria-label*="advert" i],
-      html.zen-immersive-mode [class*="cookie" i],
-      html.zen-immersive-mode [id*="cookie" i] {
-        opacity: 0.08 !important;
-        pointer-events: none !important;
-      }
     `;
     document.documentElement.append(style);
   }
@@ -539,6 +455,7 @@
       const fixedLike = style.position === "fixed" || style.position === "sticky";
       const edge = rect.top <= 90 || rect.left <= 80 || window.innerWidth - rect.right <= 80 || window.innerHeight - rect.bottom <= 80;
       const largeEnough = (rect.width * rect.height) / viewportArea > 0.025 || rect.height > 64;
+      if (element.matches("dialog, [role=dialog], [aria-modal=true]") || rect.width * rect.height > viewportArea * 0.65) continue;
       if (fixedLike && edge && largeEnough) {
         element.dataset.zenMuted = "true";
       }

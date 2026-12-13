@@ -1,3 +1,13 @@
+# Zentab v1.1.0
+
+- Find open tabs from either command palette. Search by title or address, then press Enter to switch. Arrow keys move through results, including across pages of 60 matches.
+- Choose a search engine in Settings. Localhost and loopback development addresses default to HTTP.
+- Keep focus mode local to the page. Auto hide respects the sidebar pin. Light themes, narrower windows, keyboard focus and reduced motion are supported.
+- Limit tab broadcasts to active web tabs and refresh background pages on return. Serialize writes and reconcile tab changes in batches.
+- Protect manually created Chrome groups. Only groups created by Zentab during the current session are managed.
+- Use a closed overlay shadow root and local initials in place of third-party favicon requests.
+- Requires Chrome 111 or newer. Reload existing web pages after updating the extension to pick up the new content script.
+
 # Zentab v1.0.0
 
 Initial public release of Zentab, a local Manifest V3 Chrome extension that adds a Zen Browser inspired experience layer to Chrome.

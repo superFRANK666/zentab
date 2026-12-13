@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -28,7 +28,7 @@
         <header class="page-header">
           <div>
             <p>Local MV3 extension</p>
-            <h1>Zen experience controls</h1>
+            <h1>Zentab settings</h1>
           </div>
           <button class="primary-button" id="openNewTabButton" type="button">Open Zentab</button>
         </header>
@@ -59,6 +59,15 @@
                 <option value="auto">Auto hide</option>
               </select>
             </label>
+            <label class="field">
+              <span>Search engine</span>
+              <select id="searchEngineSelect">
+                <option value="google">Google</option>
+                <option value="bing">Bing</option>
+                <option value="duckduckgo">DuckDuckGo</option>
+                <option value="baidu">Baidu</option>
+              </select>
+            </label>
             <label class="toggle-row">
               <input id="immersiveDefaultInput" type="checkbox">
               <span>Enable focus mode by default</span>
@@ -73,14 +82,16 @@
           </div>
           <div class="list-editor">
             <div class="inline-form">
-              <input id="workspaceNameInput" placeholder="Workspace name">
-              <select id="workspaceColorInput">
+              <input id="workspaceNameInput" maxlength="32" placeholder="Workspace name">
+              <select id="workspaceColorInput" aria-label="Workspace color">
                 <option value="cyan">Cyan</option>
                 <option value="blue">Blue</option>
                 <option value="purple">Purple</option>
                 <option value="green">Green</option>
                 <option value="pink">Pink</option>
                 <option value="orange">Orange</option>
+                <option value="red">Red</option>
+                <option value="yellow">Yellow</option>
                 <option value="grey">Grey</option>
               </select>
               <button id="addWorkspaceButton" type="button">Add</button>

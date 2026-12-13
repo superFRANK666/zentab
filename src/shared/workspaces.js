@@ -43,13 +43,12 @@ export function removeWorkspace(workspaces, workspaceId, fallbackId) {
   };
 }
 
-export function hydrateWorkspaceTabs(workspaces, tabWorkspaceMap, validTabIds = []) {
-  const valid = new Set(validTabIds.map((tabId) => String(tabId)));
-  return workspaces.map((workspace) => ({
-    ...workspace,
-    tabIds: Object.entries(tabWorkspaceMap || {})
-      .filter(([tabId, workspaceId]) => workspaceId === workspace.id && (!valid.size || valid.has(String(tabId))))
-      .map(([tabId]) => Number(tabId))
-      .filter(Number.isFinite)
-  }));
+export function hydrateWorkspaceTabs(workspaces, tabWorkspaceMap, validTabIds) {
+  const valid = validTabIds && new Set(validTabIds.map(String));
+  const buckets = new Map(workspaces.map(({ id }) => [id, []]));
+  for (const [tabId, workspaceId] of Object.entries(tabWorkspaceMap || {})) {
+    if (valid && !valid.has(tabId)) continue;
+    if (Number.isSafeInteger(Number(tabId))) buckets.get(workspaceId)?.push(Number(tabId));
+  }
+  return workspaces.map(workspace => ({ ...workspace, tabIds: buckets.get(workspace.id) }));
 }

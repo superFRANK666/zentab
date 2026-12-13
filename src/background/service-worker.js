@@ -15,67 +15,78 @@ import {
   createWorkspace,
   getNextWorkspaceId,
   hydrateWorkspaceTabs,
-  removeWorkspace,
-  workspaceById
+  removeWorkspace
 } from "../shared/workspaces.js";
 
 const MSG = MESSAGE_TYPES;
 let broadcastTimer = 0;
 
-chrome.runtime.onInstalled.addListener(() => {
-  ensureDefaults()
-    .then(() => reconcileTabs())
-    .catch((error) => console.warn("[Zentab] install init failed:", error));
-});
+// A single writer protects read-modify-write operations across extension surfaces.
+let pending = Promise.resolve();
+function enqueue(task) {
+  const result = pending.then(task);
+  pending = result.catch(error => console.warn("[Zentab]", error.message));
+  return result;
+}
 
-chrome.runtime.onStartup.addListener(() => {
-  ensureDefaults()
-    .then(() => reconcileTabs())
-    .then(() => applyWorkspaceGroups())
-    .catch((error) => console.warn("[Zentab] startup init failed:", error));
-});
+chrome.runtime.onInstalled.addListener(() => enqueue(async () => {
+  await ensureDefaults();
+  await reconcileTabs();
+}));
+
+chrome.runtime.onStartup.addListener(() => enqueue(async () => {
+  await reconcileTabs();
+  await applyWorkspaceGroups();
+}));
 
 chrome.action.onClicked.addListener(() => {
-  forwardToActiveSurface({ type: MSG.toggleSidebar });
+  enqueue(() => forwardToActiveSurface({ type: MSG.toggleSidebar }));
 });
 
 chrome.commands.onCommand.addListener((command) => {
-  handleCommand(command).catch((error) => {
+  enqueue(() => handleCommand(command)).catch((error) => {
     console.warn("[Zentab] command failed:", command, error);
   });
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  handleMessage(message || {}, sender)
+  enqueue(() => handleMessage(message || {}, sender))
     .then((response) => sendResponse(response))
     .catch((error) => {
-      console.warn("[Zentab] message failed:", message, error);
       sendResponse({ ok: false, error: error.message || String(error) });
     });
   return true;
 });
 
-chrome.tabs.onCreated.addListener((tab) => {
-  assignTabToActiveWorkspace(tab.id)
-    .then(() => scheduleBroadcast())
-    .catch((error) => console.warn("[Zentab] tab create handling failed:", error));
-});
-
-chrome.tabs.onRemoved.addListener((tabId) => {
-  removeTabReferences(tabId)
-    .then(() => scheduleBroadcast())
-    .catch((error) => console.warn("[Zentab] tab remove handling failed:", error));
-});
-
-chrome.tabs.onUpdated.addListener((_tabId, changeInfo) => {
-  if (changeInfo.title || changeInfo.url || changeInfo.favIconUrl || changeInfo.status) {
+// Coalesce bursts (window restores, bulk close) without delaying a workspace switch.
+let reconcilePending = false;
+function scheduleReconcile() {
+  if (reconcilePending) return;
+  reconcilePending = true;
+  enqueue(async () => {
+    reconcilePending = false;
+    await reconcileTabs();
     scheduleBroadcast();
-  }
-});
+  });
+}
 
-chrome.tabs.onActivated.addListener(() => {
+chrome.tabs.onCreated.addListener(scheduleReconcile);
+chrome.tabs.onRemoved.addListener(scheduleReconcile);
+chrome.tabs.onAttached.addListener(scheduleReconcile);
+chrome.tabs.onReplaced.addListener((added, removed) => enqueue(async () => {
+  const state = await getZenState();
+  const map = state.tabWorkspaceMap;
+  map[added] = map[removed] || state.activeWorkspaceId;
+  delete map[removed];
+  await saveWorkspaceState(hydrateWorkspaceTabs(state.workspaces, map), state.activeWorkspaceId, map);
   scheduleBroadcast();
+}));
+chrome.tabs.onUpdated.addListener((_id, change) => {
+  if ("pinned" in change) scheduleReconcile();
+  else if ("title" in change || "url" in change) scheduleBroadcast();
 });
+chrome.tabs.onActivated.addListener(scheduleBroadcast);
+chrome.tabs.onMoved.addListener(scheduleBroadcast);
 
 async function handleCommand(command) {
   switch (command) {
@@ -103,7 +114,7 @@ async function handleMessage(message, sender) {
     case MSG.getTabs:
       return ok({ tabs: await getTabsForSender(sender) });
     case MSG.activateTab:
-      await activateTab(Number(message.tabId));
+      await activateWorkspaceTab(Number(message.tabId));
       return ok();
     case MSG.closeTab:
       await closeTab(Number(message.tabId));
@@ -122,7 +133,7 @@ async function handleMessage(message, sender) {
     case MSG.getCurrentTab:
       return ok({ tab: await getActiveTab(sender.tab?.windowId) });
     case MSG.updateSettings:
-      return ok({ settings: await updateSettingsAndNotify(message.settings || {}) });
+      return ok({ settings: await updateSettingsAndNotify(message.settings || {}, message.previousShortcuts) });
     case MSG.resetAll:
       return ok(await resetEverything());
     case MSG.workspaceCreate:
@@ -183,13 +194,12 @@ async function getTabsForSender(sender) {
 }
 
 async function getBootstrap(sender) {
-  await reconcileTabs(sender?.tab?.windowId);
   const state = await getZenState();
   const tabs = await getTabsForSender(sender);
   const validIds = tabs.map((tab) => tab.id);
   const workspaces = hydrateWorkspaceTabs(state.workspaces, state.tabWorkspaceMap, validIds);
   const recentTabs = tabs
-    .filter((tab) => tab.url && !tab.url.startsWith("chrome://"))
+    .filter((tab) => tab.url && /^https?:/i.test(tab.url))
     .sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0))
     .slice(0, 8);
 
@@ -197,7 +207,6 @@ async function getBootstrap(sender) {
     settings: state.settings,
     workspaces,
     activeWorkspaceId: state.activeWorkspaceId,
-    tabWorkspaceMap: state.tabWorkspaceMap,
     tabs,
     recentTabs
   };
@@ -212,71 +221,55 @@ function serializeTab(tab) {
     pinned: Boolean(tab.pinned),
     title: tab.title || tab.pendingUrl || tab.url || "Untitled",
     url: tab.url || tab.pendingUrl || "",
-    favIconUrl: tab.favIconUrl || "",
     groupId: typeof tab.groupId === "number" ? tab.groupId : -1,
     lastAccessed: tab.lastAccessed || 0
   };
 }
 
-async function reconcileTabs(windowId) {
-  const state = await ensureDefaults();
+async function reconcileTabs() {
+  const state = await getZenState();
   const tabs = await tabsQuery({});
-  const validTabIds = new Set(tabs.map((tab) => String(tab.id)));
-  const tabWorkspaceMap = { ...state.tabWorkspaceMap };
-
-  for (const tabId of Object.keys(tabWorkspaceMap)) {
-    if (!validTabIds.has(String(tabId))) {
-      delete tabWorkspaceMap[tabId];
-    }
-  }
-
+  const ids = new Set(state.workspaces.map(workspace => workspace.id));
+  const map = {};
   for (const tab of tabs) {
-    if (!tab.id || tab.pinned) continue;
-    if (!tabWorkspaceMap[String(tab.id)]) {
-      tabWorkspaceMap[String(tab.id)] = state.activeWorkspaceId;
-    }
+    if (tab.id == null || tab.pinned) continue;
+    const previous = state.tabWorkspaceMap[tab.id];
+    map[tab.id] = ids.has(previous) ? previous : state.activeWorkspaceId;
   }
-
-  const workspaces = hydrateWorkspaceTabs(state.workspaces, tabWorkspaceMap);
-  await saveWorkspaceState(workspaces, state.activeWorkspaceId, tabWorkspaceMap);
+  if (JSON.stringify(map) === JSON.stringify(state.tabWorkspaceMap)) return;
+  await saveWorkspaceState(hydrateWorkspaceTabs(state.workspaces, map), state.activeWorkspaceId, map);
 }
 
-async function assignTabToActiveWorkspace(tabId) {
-  if (!tabId) return;
+async function activateWorkspaceTab(tabId) {
+  const tab = await activateTab(tabId);
   const state = await getZenState();
-  const tabWorkspaceMap = {
-    ...state.tabWorkspaceMap,
-    [String(tabId)]: state.activeWorkspaceId
-  };
-  const workspaces = hydrateWorkspaceTabs(state.workspaces, tabWorkspaceMap);
-  await saveWorkspaceState(workspaces, state.activeWorkspaceId, tabWorkspaceMap);
-}
-
-async function removeTabReferences(tabId) {
-  const state = await getZenState();
-  const tabWorkspaceMap = { ...state.tabWorkspaceMap };
-  delete tabWorkspaceMap[String(tabId)];
-  const workspaces = hydrateWorkspaceTabs(state.workspaces, tabWorkspaceMap);
-  await saveWorkspaceState(workspaces, state.activeWorkspaceId, tabWorkspaceMap);
+  const workspaceId = state.tabWorkspaceMap[tabId];
+  if (!tab.pinned && workspaceId && workspaceId !== state.activeWorkspaceId) {
+    await storageSet({ [STORAGE_KEYS.activeWorkspaceId]: workspaceId });
+    await applyWorkspaceGroups(workspaceId, tab.windowId);
+    await broadcastAll({ type: MSG.stateChanged });
+  }
 }
 
 async function activateTab(tabId) {
-  if (!Number.isFinite(tabId)) return;
+  if (!Number.isSafeInteger(tabId) || tabId < 0) throw new Error("Invalid tab.");
   const tab = await chromeCall(chrome.tabs, "get", tabId);
   if (tab?.windowId) {
     await chromeCall(chrome.windows, "update", tab.windowId, { focused: true }).catch(() => undefined);
   }
-  await chromeCall(chrome.tabs, "update", tabId, { active: true });
+  return chromeCall(chrome.tabs, "update", tabId, { active: true });
 }
 
 async function closeTab(tabId) {
-  if (!Number.isFinite(tabId)) return;
+  if (!Number.isSafeInteger(tabId) || tabId < 0) throw new Error("Invalid tab.");
   await chromeCall(chrome.tabs, "remove", tabId);
 }
 
 async function createTabInWorkspace(url, workspaceId, windowId) {
   const state = await getZenState();
   const targetWorkspaceId = workspaceId || state.activeWorkspaceId;
+  if (!state.workspaces.some(ws => ws.id === targetWorkspaceId)) throw new Error("Workspace unavailable.");
+  validateNavigation(url);
   const createProperties = { url };
   if (windowId) createProperties.windowId = windowId;
   const tab = await chromeCall(chrome.tabs, "create", createProperties);
@@ -290,8 +283,16 @@ async function createTabInWorkspace(url, workspaceId, windowId) {
   return serializeTab(tab);
 }
 
+function validateNavigation(url) {
+  if (url === chrome.runtime.getURL(NEWTAB_PATH)) return;
+  const parsed = new URL(url);
+  if (!["http:", "https:", "file:", "chrome:", "edge:", "about:"].includes(parsed.protocol)) {
+    throw new Error("Unsupported address.");
+  }
+}
+
 async function openUrl(url, sender) {
-  if (!url) return;
+  validateNavigation(url);
   if (sender.tab?.id) {
     await chromeCall(chrome.tabs, "update", sender.tab.id, { url });
     return;
@@ -299,9 +300,9 @@ async function openUrl(url, sender) {
   await createTabInWorkspace(url);
 }
 
-async function updateSettingsAndNotify(patch) {
-  const settings = await updateSettingsPatch(patch);
-  await broadcastAll({ type: MSG.settingsChanged, settings });
+async function updateSettingsAndNotify(patch, previousShortcuts) {
+  const settings = await updateSettingsPatch(patch, previousShortcuts);
+  await broadcastAll({ type: MSG.settingsChanged });
   return settings;
 }
 
@@ -310,7 +311,7 @@ async function resetEverything() {
   await reconcileTabs();
   await applyWorkspaceGroups();
   const state = await getZenState();
-  await broadcastAll({ type: MSG.stateChanged, ...state });
+  await broadcastAll({ type: MSG.stateChanged });
   return state;
 }
 
@@ -320,12 +321,13 @@ async function createWorkspaceAndNotify(name, color) {
   const workspaces = [...state.workspaces, workspace];
   const saved = await saveWorkspaceState(workspaces, state.activeWorkspaceId, state.tabWorkspaceMap);
   await applyWorkspaceGroups(saved.activeWorkspaceId);
-  await broadcastAll({ type: MSG.stateChanged, ...saved });
+  await broadcastAll({ type: MSG.stateChanged });
   return saved;
 }
 
 async function renameWorkspaceAndNotify(workspaceId, name, color) {
   const state = await getZenState();
+  if (!state.workspaces.some(ws => ws.id === workspaceId)) throw new Error("Workspace unavailable.");
   const workspaces = state.workspaces.map((workspace) => (
     workspace.id === workspaceId
       ? {
@@ -337,12 +339,14 @@ async function renameWorkspaceAndNotify(workspaceId, name, color) {
   ));
   const saved = await saveWorkspaceState(workspaces, state.activeWorkspaceId, state.tabWorkspaceMap);
   await applyWorkspaceGroups(saved.activeWorkspaceId);
-  await broadcastAll({ type: MSG.stateChanged, ...saved });
+  await broadcastAll({ type: MSG.stateChanged });
   return saved;
 }
 
 async function deleteWorkspaceAndNotify(workspaceId) {
   const state = await getZenState();
+  if (state.workspaces.length <= 1) throw new Error("Keep at least one workspace.");
+  if (!state.workspaces.some(ws => ws.id === workspaceId)) throw new Error("Workspace unavailable.");
   const { workspaces, activeWorkspaceId } = removeWorkspace(state.workspaces, workspaceId, state.activeWorkspaceId);
   const fallbackId = activeWorkspaceId || workspaces[0]?.id;
   const tabWorkspaceMap = { ...state.tabWorkspaceMap };
@@ -356,7 +360,7 @@ async function deleteWorkspaceAndNotify(workspaceId) {
   const hydrated = hydrateWorkspaceTabs(workspaces, tabWorkspaceMap);
   const saved = await saveWorkspaceState(hydrated, fallbackId, tabWorkspaceMap);
   await applyWorkspaceGroups(saved.activeWorkspaceId);
-  await broadcastAll({ type: MSG.stateChanged, ...saved });
+  await broadcastAll({ type: MSG.stateChanged });
   return saved;
 }
 
@@ -368,21 +372,22 @@ async function switchRelativeWorkspace(direction, windowId) {
 
 async function switchWorkspace(workspaceId, windowId) {
   const state = await getZenState();
-  const target = workspaceById(state.workspaces, workspaceId);
-  if (!target?.id) return state;
+  const target = state.workspaces.find(ws => ws.id === workspaceId);
+  if (!target) throw new Error("Workspace unavailable.");
 
-  await storageSet({ [STORAGE_KEYS.activeWorkspaceId]: target.id });
   const targetTabs = await tabsForWorkspace(target.id, windowId);
 
   if (targetTabs.length > 0) {
-    await activateTab(targetTabs[0].id).catch(() => undefined);
+    const recent = targetTabs.sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0));
+    await activateTab(recent.find(tab => tab.active)?.id ?? recent[0].id);
   } else {
     await createTabInWorkspace(chrome.runtime.getURL(NEWTAB_PATH), target.id, windowId);
   }
 
+  await storageSet({ [STORAGE_KEYS.activeWorkspaceId]: target.id });
   await applyWorkspaceGroups(target.id, windowId);
   const nextState = await getZenState();
-  await broadcastAll({ type: MSG.stateChanged, ...nextState });
+  await broadcastAll({ type: MSG.stateChanged });
   scheduleBroadcast();
   return nextState;
 }
@@ -399,10 +404,18 @@ async function applyWorkspaceGroups(activeWorkspaceIdOverride, windowId) {
   const activeWorkspaceId = activeWorkspaceIdOverride || state.activeWorkspaceId;
   const query = windowId ? { windowId } : {};
   const tabs = await tabsQuery(query);
+  // Group IDs only identify a group during this browser session.
+  const { managedGroups = {} } = await chrome.storage.session.get("managedGroups");
+  const live = new Set((await chrome.tabGroups.query({})).map(group => group.id));
+  for (const key of Object.keys(managedGroups)) {
+    if (!live.has(managedGroups[key])) delete managedGroups[key];
+  }
+  const owned = new Set(Object.values(managedGroups));
   const tabsByWindow = new Map();
 
   for (const tab of tabs) {
-    if (!tab.id || tab.pinned || tab.url?.startsWith("chrome://")) continue;
+    if (tab.id == null || tab.pinned) continue;
+    if (tab.groupId >= 0 && !owned.has(tab.groupId)) continue;
     const workspaceId = state.tabWorkspaceMap[String(tab.id)];
     if (!workspaceId) continue;
     if (!tabsByWindow.has(tab.windowId)) tabsByWindow.set(tab.windowId, []);
@@ -418,23 +431,37 @@ async function applyWorkspaceGroups(activeWorkspaceIdOverride, windowId) {
       if (!tabIds.length) continue;
 
       try {
-        const groupId = await chromeCall(chrome.tabs, "group", { tabIds });
+        const key = windowTabs[0].windowId + "/" + workspace.id;
+        let groupId = managedGroups[key];
+        const missing = windowTabs.filter(tab =>
+          state.tabWorkspaceMap[tab.id] === workspace.id && tab.groupId !== groupId
+        ).map(tab => tab.id);
+        if (missing.length) {
+          const options = groupId == null
+            ? { createProperties: { windowId: windowTabs[0].windowId } }
+            : { groupId };
+          groupId = await chromeCall(chrome.tabs, "group", { ...options, tabIds: missing });
+          managedGroups[key] = groupId;
+        }
         await chromeCall(chrome.tabGroups, "update", groupId, {
           title: workspace.name,
           color: workspace.color || "grey",
-          collapsed: workspace.id !== activeWorkspaceId
+          collapsed: workspace.id !== activeWorkspaceId && !windowTabs.some(tab => tab.active && tabIds.includes(tab.id))
         });
       } catch (error) {
         console.warn("[Zentab] grouping skipped:", error.message);
       }
     }
   }
+  await chrome.storage.session.set({ managedGroups });
 }
 
 async function forwardToActiveSurface(message) {
   const tab = await getActiveTab();
-  chrome.runtime.sendMessage(message, () => void chrome.runtime.lastError);
-
+  if (tab?.url?.startsWith(chrome.runtime.getURL("")) || tab?.url === "chrome://newtab/") {
+    chrome.runtime.sendMessage({ ...message, targetTabId: tab.id }, () => void chrome.runtime.lastError);
+    return;
+  }
   if (!tab?.id || !/^https?:\/\//i.test(tab.url || "")) return;
 
   try {
@@ -445,8 +472,9 @@ async function forwardToActiveSurface(message) {
 }
 
 function scheduleBroadcast() {
-  clearTimeout(broadcastTimer);
+  if (broadcastTimer) return;
   broadcastTimer = setTimeout(() => {
+    broadcastTimer = 0;
     broadcastAll({ type: MSG.tabsChanged }).catch((error) => {
       console.warn("[Zentab] broadcast failed:", error);
     });
@@ -454,12 +482,13 @@ function scheduleBroadcast() {
 }
 
 async function broadcastAll(message) {
-  chrome.runtime.sendMessage(message, () => void chrome.runtime.lastError);
-  const tabs = await tabsQuery({});
+  const signal = { type: message.type };
+  chrome.runtime.sendMessage(signal, () => void chrome.runtime.lastError);
+  const tabs = await tabsQuery({ active: true });
   await Promise.all(tabs.map(async (tab) => {
     if (!tab.id || !/^https?:\/\//i.test(tab.url || "")) return;
     try {
-      await chromeCall(chrome.tabs, "sendMessage", tab.id, message);
+      await chromeCall(chrome.tabs, "sendMessage", tab.id, signal);
     } catch {
       // Some tabs may not have the content script yet.
     }

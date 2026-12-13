@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,9 +9,9 @@
   <body>
     <main class="app-shell">
       <aside class="workspace-rail" aria-label="Workspaces">
-        <button class="brand-mark" type="button" title="Zentab">
+        <div class="brand-mark" title="Zentab">
           <span>Z</span>
-        </button>
+        </div>
         <nav class="workspace-list" id="workspaceList"></nav>
         <button class="rail-button" id="createWorkspaceButton" type="button" title="New workspace">+</button>
       </aside>
@@ -23,11 +23,12 @@
             <h1 class="time-line" id="timeLine">00:00</h1>
           </div>
           <div class="topbar-actions">
-            <button class="ghost-button" id="paletteButton" type="button">Command</button>
+            <button class="ghost-button" id="paletteButton" type="button">Commands &amp; tabs</button>
             <button class="icon-button" id="settingsButton" type="button" title="Settings">⚙</button>
           </div>
         </header>
 
+        <p id="workspaceSummary"></p>
         <form class="search-panel" id="searchForm">
           <label class="sr-only" for="searchInput">Search or enter address</label>
           <input id="searchInput" autocomplete="off" spellcheck="false" placeholder="Search or enter address">
@@ -56,11 +57,12 @@
 
     <section class="palette" id="palette" aria-hidden="true">
       <div class="palette-panel" role="dialog" aria-modal="true" aria-label="Command palette">
-        <input id="paletteInput" autocomplete="off" spellcheck="false" placeholder="Type a command">
+        <input id="paletteInput" autocomplete="off" spellcheck="false" placeholder="Search commands and open tabs">
         <div class="palette-list" id="paletteList"></div>
       </div>
     </section>
 
+    <script src="../shared/palette.js"></script>
     <script type="module" src="./newtab.js"></script>
   </body>
 </html>

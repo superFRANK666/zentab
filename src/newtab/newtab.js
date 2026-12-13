@@ -1,6 +1,5 @@
 import { MESSAGE_TYPES } from "../shared/constants.js";
-import { filterCommands, clampSelection } from "../shared/commands.js";
-import { displayUrl, fallbackFavicon, sendRuntimeMessage, toNavigationUrl } from "../shared/tabs.js";
+import { displayUrl, sendRuntimeMessage, toNavigationUrl } from "../shared/tabs.js";
 import { applyTheme, createToast, formatDateTime, qs } from "../shared/ui.js";
 
 const MSG = MESSAGE_TYPES;
@@ -10,23 +9,30 @@ const state = {
   activeWorkspaceId: "",
   tabs: [],
   recentTabs: [],
-  commands: [],
-  selectedCommand: 0
+  commands: []
 };
 
 const elements = {};
 let toast;
+let palette;
+let revision = 0;
+
+async function request(message) {
+  const response = await sendRuntimeMessage(message);
+  if (!response.ok) toast(response.error || "Action failed.");
+  return response;
+}
 
 document.addEventListener("DOMContentLoaded", init);
 
 async function init() {
   bindElements();
   toast = createToast(document.body);
+  palette = createZenPalette({ elements, prefix: "", commands: () => state.commands, onError: toast });
   bindEvents();
   updateClock();
-  setInterval(updateClock, 1000);
-  await refresh();
   qs("#searchInput").focus();
+  await refresh();
 }
 
 function bindElements() {
@@ -59,33 +65,23 @@ function bindEvents() {
 
   elements.settingsButton.addEventListener("click", openOptions);
   elements.editShortcutsButton.addEventListener("click", openOptions);
-  elements.paletteButton.addEventListener("click", openPalette);
+  elements.paletteButton.addEventListener("click", palette.open);
   elements.createWorkspaceButton.addEventListener("click", createWorkspaceFromPrompt);
 
-  elements.palette.addEventListener("click", (event) => {
-    if (event.target === elements.palette) closePalette();
-  });
-
-  elements.paletteInput.addEventListener("input", () => {
-    state.selectedCommand = 0;
-    renderPalette();
-  });
-
-  elements.paletteInput.addEventListener("keydown", handlePaletteKeydown);
-
-  document.addEventListener("keydown", (event) => {
-    if (event.altKey && event.shiftKey && event.key.toLowerCase() === "p") {
-      event.preventDefault();
-      openPalette();
-    }
-    if (event.key === "Escape" && elements.palette.classList.contains("is-open")) {
-      closePalette();
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      updateClock();
+      refresh();
     }
   });
 
   chrome.runtime.onMessage.addListener((message) => {
-    if (!message) return;
-    if (message.type === MSG.openCommandPalette) openPalette();
+    if (!message || document.hidden) return;
+    if (message.type === MSG.openCommandPalette) {
+      chrome.tabs.getCurrent().then(tab => {
+        if (tab?.id === message.targetTabId) palette.open();
+      });
+    }
     if ([MSG.tabsChanged, MSG.stateChanged, MSG.settingsChanged].includes(message.type)) {
       refresh();
     }
@@ -93,12 +89,17 @@ function bindEvents() {
 }
 
 async function refresh() {
+  const current = ++revision;
   const response = await sendRuntimeMessage({ type: MSG.getBootstrap });
+  if (current !== revision) return;
   if (!response.ok) {
     toast(response.error || "Unable to load Zentab state.");
     return;
   }
 
+  const shortcutsChanged = JSON.stringify(state.settings?.shortcuts) !== JSON.stringify(response.settings.shortcuts);
+  const workspacesChanged = state.activeWorkspaceId !== response.activeWorkspaceId ||
+    JSON.stringify(state.workspaces) !== JSON.stringify(response.workspaces);
   state.settings = response.settings;
   state.workspaces = response.workspaces || [];
   state.activeWorkspaceId = response.activeWorkspaceId;
@@ -106,20 +107,26 @@ async function refresh() {
   state.recentTabs = response.recentTabs || [];
 
   applyTheme(state.settings);
-  renderWorkspaces();
-  renderShortcuts();
+  if (workspacesChanged) renderWorkspaces();
+  if (shortcutsChanged) renderShortcuts();
   renderRecentTabs();
   buildCommands();
-  renderPalette();
+  palette.render();
 }
 
+let clockTimer;
 function updateClock() {
+  clearTimeout(clockTimer);
+  if (document.hidden) return;
+  clockTimer = setTimeout(updateClock, 60000 - Date.now() % 60000);
   const parts = formatDateTime(new Date());
   elements.timeLine.textContent = parts.time;
   elements.dateLine.textContent = parts.date;
 }
 
 function renderWorkspaces() {
+  const active = state.workspaces.find(ws => ws.id === state.activeWorkspaceId);
+  qs("#workspaceSummary").textContent = active ? active.name + " · " + active.tabIds.length + " in workspace" : "";
   elements.workspaceList.replaceChildren();
 
   for (const workspace of state.workspaces) {
@@ -127,10 +134,12 @@ function renderWorkspaces() {
     button.className = "workspace-dot";
     button.type = "button";
     button.title = workspace.name;
-    button.textContent = workspace.name.slice(0, 1).toUpperCase();
+    button.setAttribute("aria-label", workspace.name);
+    button.setAttribute("aria-pressed", workspace.id === state.activeWorkspaceId);
+    button.textContent = Array.from(workspace.name)[0].toUpperCase();
     button.classList.toggle("is-active", workspace.id === state.activeWorkspaceId);
     button.addEventListener("click", async () => {
-      await sendRuntimeMessage({ type: MSG.workspaceSwitch, workspaceId: workspace.id });
+      await request({ type: MSG.workspaceSwitch, workspaceId: workspace.id });
       await refresh();
     });
     elements.workspaceList.append(button);
@@ -157,7 +166,7 @@ function renderShortcuts() {
 }
 
 function renderRecentTabs() {
-  const tabs = state.recentTabs.length ? state.recentTabs : state.tabs;
+  const tabs = state.recentTabs;
   elements.recentList.replaceChildren();
   elements.tabCountLabel.textContent = `${state.tabs.length} open`;
 
@@ -166,13 +175,10 @@ function renderRecentTabs() {
     button.className = "recent-item";
     button.type = "button";
     button.addEventListener("click", async () => {
-      if (tab.id) await sendRuntimeMessage({ type: MSG.activateTab, tabId: tab.id });
+      if (tab.id) await request({ type: MSG.activateTab, tabId: tab.id });
     });
 
-    const img = document.createElement("img");
-    img.alt = "";
-    img.src = tab.favIconUrl || fallbackFavicon(chrome.runtime.getURL);
-
+    const img = zenTabIcon(tab);
     const copy = document.createElement("span");
     const title = document.createElement("strong");
     title.textContent = tab.title || "Untitled";
@@ -199,7 +205,7 @@ function buildCommands() {
     subtitle: "Workspace",
     keywords: "workspace switch",
     run: async () => {
-      await sendRuntimeMessage({ type: MSG.workspaceSwitch, workspaceId: workspace.id });
+      await request({ type: MSG.workspaceSwitch, workspaceId: workspace.id });
       await refresh();
     }
   }));
@@ -210,14 +216,14 @@ function buildCommands() {
       title: "New tab",
       subtitle: "Open a new Zentab page",
       keywords: "tab create",
-      run: () => sendRuntimeMessage({ type: MSG.newTab })
+      run: () => request({ type: MSG.newTab })
     },
     {
       id: "close-tab",
       title: "Close current tab",
       subtitle: "Close this Zentab tab",
       keywords: "tab close",
-      run: () => sendRuntimeMessage({ type: MSG.closeCurrentTab })
+      run: () => request({ type: MSG.closeCurrentTab })
     },
     {
       id: "copy-url",
@@ -233,106 +239,30 @@ function buildCommands() {
       keywords: "options preferences",
       run: openOptions
     },
-    {
-      id: "toggle-sidebar",
-      title: "Toggle Zen sidebar",
-      subtitle: "Works on regular web pages",
-      keywords: "sidebar overlay",
-      run: () => toast("Sidebar overlay is available on regular web pages.")
-    },
-    {
-      id: "toggle-focus-mode",
-      title: "Toggle focus mode",
-      subtitle: "Works on regular web pages",
-      keywords: "focus hide ads",
-      run: () => toast("Focus mode is available on regular web pages.")
-    },
-    ...workspaceCommands
+    ...workspaceCommands,
+    ...zenTabCommands(state.tabs, tabId => request({ type: MSG.activateTab, tabId }))
   ];
 }
 
-function renderPalette() {
-  if (!elements.paletteList) return;
-  const commands = filterCommands(state.commands, elements.paletteInput.value);
-  state.selectedCommand = clampSelection(state.selectedCommand, commands.length);
-  elements.paletteList.replaceChildren();
-
-  for (const [index, command] of commands.entries()) {
-    const button = document.createElement("button");
-    button.className = "palette-item";
-    button.type = "button";
-    button.classList.toggle("is-selected", index === state.selectedCommand);
-    button.addEventListener("click", () => runCommand(command));
-
-    const title = document.createElement("strong");
-    title.textContent = command.title;
-    const subtitle = document.createElement("span");
-    subtitle.textContent = command.subtitle || "";
-    button.append(title, subtitle);
-    elements.paletteList.append(button);
-  }
-}
-
-function handlePaletteKeydown(event) {
-  const commands = filterCommands(state.commands, elements.paletteInput.value);
-  if (event.key === "ArrowDown") {
-    event.preventDefault();
-    state.selectedCommand = clampSelection(state.selectedCommand + 1, commands.length);
-    renderPalette();
-  }
-  if (event.key === "ArrowUp") {
-    event.preventDefault();
-    state.selectedCommand = clampSelection(state.selectedCommand - 1, commands.length);
-    renderPalette();
-  }
-  if (event.key === "Enter") {
-    event.preventDefault();
-    const command = commands[state.selectedCommand];
-    if (command) runCommand(command);
-  }
-}
-
-async function runCommand(command) {
-  closePalette();
-  try {
-    await command.run();
-  } catch (error) {
-    toast(error.message || "Command failed.");
-  }
-}
-
-function openPalette() {
-  elements.palette.classList.add("is-open");
-  elements.palette.setAttribute("aria-hidden", "false");
-  elements.paletteInput.value = "";
-  state.selectedCommand = 0;
-  renderPalette();
-  setTimeout(() => elements.paletteInput.focus(), 0);
-}
-
-function closePalette() {
-  elements.palette.classList.remove("is-open");
-  elements.palette.setAttribute("aria-hidden", "true");
-}
-
 async function openInput(value) {
-  const url = toNavigationUrl(value);
-  await sendRuntimeMessage({ type: MSG.openUrl, url });
+  if (!value.trim()) return;
+  const url = toNavigationUrl(value, state.settings?.searchEngine);
+  await request({ type: MSG.openUrl, url });
 }
 
 async function openOptions() {
-  await sendRuntimeMessage({ type: MSG.openOptions });
+  await request({ type: MSG.openOptions });
 }
 
 async function createWorkspaceFromPrompt() {
   const name = window.prompt("Workspace name", "New Workspace");
   if (!name) return;
-  await sendRuntimeMessage({ type: MSG.workspaceCreate, name });
+  await request({ type: MSG.workspaceCreate, name });
   await refresh();
 }
 
 async function copyCurrentUrl() {
-  const response = await sendRuntimeMessage({ type: MSG.getCurrentTab });
+  const response = await request({ type: MSG.getCurrentTab });
   const url = response.tab?.url || location.href;
   await navigator.clipboard.writeText(url);
   toast("URL copied.");

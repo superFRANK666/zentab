@@ -31,6 +31,7 @@ export function createToast(target = document.body) {
   let toast = target.querySelector(".zen-toast");
   if (!toast) {
     toast = document.createElement("div");
+    toast.setAttribute("role", "status");
     toast.className = "zen-toast";
     target.append(toast);
   }
