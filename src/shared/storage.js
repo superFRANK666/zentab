@@ -42,6 +42,7 @@ export function normalizeSettings(settings = {}) {
       url: String(item.url).trim()
     }));
 
+  if (!["auto", "en", "zh-CN"].includes(merged.language)) merged.language = "auto";
   if (!["dark", "light", "system"].includes(merged.theme)) {
     merged.theme = "dark";
   }

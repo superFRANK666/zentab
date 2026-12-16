@@ -1,0 +1,7 @@
+{
+  "extensionDescription": { "message": "Organize tabs in workspaces, save collections locally and find open pages from a vertical sidebar or command palette." },
+  "toggleSidebar": { "message": "Toggle Zentab sidebar" },
+  "openPalette": { "message": "Open Zentab command palette" },
+  "newTab": { "message": "Open a Zentab new tab" },
+  "toggleFocus": { "message": "Toggle Zentab focus mode on the current page" }
+}

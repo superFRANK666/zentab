@@ -1,23 +1,14 @@
 // Run from the repository root with a development installation of Playwright.
-const { chromium } = require("playwright");
+const { launch } = require("./browser-fixture.cjs");
 const assert = require("node:assert/strict");
 
 async function smoke() {
-  const root = process.cwd();
-  const context = await chromium.launchPersistentContext("", {
-    channel: "chromium",
-    executablePath: process.env.CHROMIUM_PATH,
-    headless: true,
-    args: ["--disable-extensions-except=" + root, "--load-extension=" + root]
-  });
+  const { context, worker, base, page, errors } = await launch();
   try {
-    context.setDefaultTimeout(10000);
-    const worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
-    const base = new URL("/", worker.url()).href;
-    const page = context.pages()[0];
-    const errors = [];
-    context.on("weberror", err => errors.push(err.error().message));
-    await page.goto(base + "src/newtab/newtab.html");
+    await page.goto("chrome://newtab/");
+    await page.waitForSelector("#saveTabs");
+    assert.equal(await page.evaluate(() => chrome.runtime.getManifest().version), require("../manifest.json").version);
+    assert.ok((await worker.evaluate(() => chrome.commands.getAll())).every(command => !command.description.includes("__MSG_")));
     await page.waitForSelector(".workspace-dot");
     await page.click("#paletteButton");
     await page.fill("#paletteInput", "no-such-command");

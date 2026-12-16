@@ -8,7 +8,7 @@
     newTab: "ZEN_NEW_TAB",
     openOptions: "ZEN_OPEN_OPTIONS",
     workspaceCreate: "ZEN_WORKSPACE_CREATE",
-    workspaceSwitch: "ZEN_WORKSPACE_SWITCH",
+    openCollections: "ZEN_OPEN_COLLECTIONS",
     toggleSidebar: "ZEN_TOGGLE_SIDEBAR",
     openCommandPalette: "ZEN_OPEN_COMMAND_PALETTE",
     toggleImmersive: "ZEN_TOGGLE_IMMERSIVE",
@@ -42,33 +42,34 @@
   const shadow = host.attachShadow({ mode: "closed" });
   shadow.innerHTML = `
     <link rel="stylesheet" href="${chrome.runtime.getURL("src/content/content-style.css")}">
-    <button class="zen-edge-handle" id="edgeHandle" type="button" title="Open Zentab">Z</button>
+    <button class="zen-edge-handle" id="edgeHandle" type="button" title="Open Zentab" aria-label="Open Zentab">Z</button>
     <aside class="zen-sidebar" id="sidebar" aria-label="Zentab sidebar">
       <header class="zen-sidebar-header">
-        <button class="zen-brand" id="brandButton" type="button" title="Toggle collapse">Z</button>
+        <button class="zen-brand" id="brandButton" type="button" title="Toggle collapse" aria-label="Toggle collapse">Z</button>
         <div class="zen-title-block">
           <strong>Zentab</strong>
           <span id="workspaceLabel">Workspace</span>
         </div>
-        <button class="zen-icon-button" id="pinButton" type="button" title="Pin sidebar">⌖</button>
-        <button class="zen-icon-button" id="closeButton" type="button" title="Hide sidebar">×</button>
+        <button class="zen-icon-button" id="pinButton" type="button" title="Pin sidebar" aria-label="Pin sidebar">⌖</button>
+        <button class="zen-icon-button" id="closeButton" type="button" title="Hide sidebar" aria-label="Hide sidebar">×</button>
       </header>
       <section class="zen-workspaces">
         <div class="zen-section-heading">
           <span>Workspaces</span>
-          <button class="zen-mini-button" id="addWorkspaceButton" type="button" title="New workspace">+</button>
+          <button class="zen-mini-button" id="addWorkspaceButton" type="button" title="New workspace" aria-label="New workspace">+</button>
         </div>
         <nav class="zen-workspace-list" id="workspaceList"></nav>
       </section>
       <section class="zen-tabs">
         <div class="zen-section-heading">
           <span>Tabs</span>
-          <button class="zen-mini-button" id="newTabButton" type="button" title="New tab">+</button>
+          <button class="zen-mini-button" id="newTabButton" type="button" title="New tab" aria-label="New tab">+</button>
         </div>
         <div class="zen-tab-list" id="tabList"></div>
       </section>
       <footer class="zen-sidebar-footer">
         <button class="zen-footer-button" id="paletteButton" type="button">Command</button>
+        <button class="zen-footer-button" id="collectionsButton" type="button">Collections</button>
         <button class="zen-footer-button" id="immersiveButton" type="button">Focus</button>
       </footer>
     </aside>
@@ -95,6 +96,7 @@
     "tabList",
     "paletteButton",
     "immersiveButton",
+    "collectionsButton",
     "palette",
     "paletteInput",
     "paletteList",
@@ -105,6 +107,10 @@
     elements[id] = shadow.getElementById(id);
   }
 
+  const { t } = ZenLocale;
+  const applyLanguage = ZenLocale.bind(shadow);
+  applyLanguage("auto");
+  const actions = createZenTabActions({ state, request, notify, refresh });
   const palette = createZenPalette({ elements, prefix: "zen-", commands: () => state.commands, onError: notify });
   let revision = 0;
   let toastTimer = 0;
@@ -124,6 +130,7 @@
     elements.pinButton.addEventListener("click", togglePinned);
     elements.newTabButton.addEventListener("click", () => request({ type: MSG.newTab }));
     elements.paletteButton.addEventListener("click", palette.open);
+    elements.collectionsButton.addEventListener("click", () => openCollections(false));
     elements.immersiveButton.addEventListener("click", toggleImmersive);
     elements.addWorkspaceButton.addEventListener("click", createWorkspaceFromPrompt);
 
@@ -175,9 +182,10 @@
   }
 
   async function refresh() {
+    if (actions.deferRefresh()) return;
     const current = ++revision;
     const response = await send({ type: MSG.getBootstrap });
-    if (current !== revision) return;
+    if (current !== revision || actions.deferRefresh()) return;
     if (!response.ok) {
       notify(response.error || "Unable to read tabs.");
       return;
@@ -185,6 +193,7 @@
 
     const previous = state.settings;
     state.settings = response.settings || {};
+    applyLanguage(state.settings.language);
     state.workspaces = response.workspaces || [];
     state.activeWorkspaceId = response.activeWorkspaceId;
     state.tabs = response.tabs || [];
@@ -206,7 +215,8 @@
     elements.pinButton.setAttribute("aria-pressed", state.pinned);
     elements.immersiveButton.setAttribute("aria-pressed", state.immersive);
     const activeWorkspace = state.workspaces.find((workspace) => workspace.id === state.activeWorkspaceId);
-    elements.workspaceLabel.textContent = activeWorkspace?.name || "Workspace";
+    elements.workspaceLabel.textContent = activeWorkspace?.name || t("Workspace");
+    elements.collectionsButton.hidden = Boolean(state.tabs.find(tab => tab.active)?.incognito);
     elements.sidebar.style.setProperty("--accent", state.settings.accent || "#8bd3dd");
     elements.palette.style.setProperty("--accent", state.settings.accent || "#8bd3dd");
     elements.sidebar.classList.toggle("is-visible", state.visible);
@@ -231,10 +241,10 @@
       button.title = workspace.name;
       button.type = "button";
       button.classList.toggle("is-active", workspace.id === state.activeWorkspaceId);
-      button.addEventListener("click", async () => {
-        await request({ type: MSG.workspaceSwitch, workspaceId: workspace.id });
-        await refresh();
-      });
+      button.setAttribute("aria-label", workspace.name);
+      button.setAttribute("aria-pressed", workspace.id === state.activeWorkspaceId);
+      actions.bindTarget(button, workspace);
+      button.addEventListener("click", () => request({ type: "ZEN_WORKSPACE_SWITCH", workspaceId: workspace.id }));
 
       const dot = document.createElement("span");
       dot.className = `zen-color-dot color-${workspace.color || "grey"}`;
@@ -281,10 +291,10 @@
 
       const close = document.createElement("button");
       close.type = "button";
-      close.setAttribute("aria-label", "Close " + tab.title);
+      close.setAttribute("aria-label", t("Close {title}", { title: tab.title }));
       close.className = "zen-close-tab";
       close.textContent = "×";
-      close.title = "Close tab";
+      close.title = t("Close tab");
       close.addEventListener("click", (event) => {
         event.stopPropagation();
         request({ type: MSG.closeTab, tabId: tab.id });
@@ -293,7 +303,10 @@
       const row = document.createElement("div");
       row.className = "zen-tab-row";
       item.append(favicon, copy);
-      row.append(item, close);
+      const move = actions.bindSource(item, tab);
+      row.append(item);
+      if (move) row.append(move);
+      row.append(close);
       elements.tabList.append(row);
     }
   }
@@ -327,69 +340,77 @@
   }
 
   async function createWorkspaceFromPrompt() {
-    const name = window.prompt("Workspace name", "New Workspace");
+    const name = window.prompt(t("Workspace name"), t("New Workspace"))?.trim();
     if (!name) return;
     const response = await request({ type: MSG.workspaceCreate, name });
     if (!response.ok) notify(response.error || "Could not create workspace.");
     await refresh();
   }
 
-  function buildCommands() {
-    const workspaceCommands = state.workspaces.map((workspace) => ({
-      id: `workspace-${workspace.id}`,
-      title: `Switch to ${workspace.name}`,
-      subtitle: "Workspace",
-      keywords: "workspace switch",
-      run: async () => {
-        await request({ type: MSG.workspaceSwitch, workspaceId: workspace.id });
-        await refresh();
-      }
-    }));
+  function openCollections(captureCurrent) {
+    return request({ type: MSG.openCollections, captureCurrent });
+  }
 
+  function buildCommands() {
+    const privateTab = state.tabs.find(tab => tab.active)?.incognito;
     state.commands = [
       {
         id: "new-tab",
-        title: "New tab",
-        subtitle: "Open a Zentab page",
+        title: t("New tab"),
+        subtitle: t("Open a Zentab page"),
         keywords: "tab create",
         run: () => request({ type: MSG.newTab })
       },
       {
         id: "close-tab",
-        title: "Close current tab",
-        subtitle: "Close this page",
+        title: t("Close current tab"),
+        subtitle: t("Close this page"),
         keywords: "tab close",
         run: () => request({ type: MSG.closeCurrentTab })
       },
       {
         id: "copy-url",
-        title: "Copy current URL",
+        title: t("Copy current URL"),
         subtitle: location.href,
         keywords: "clipboard url",
         run: copyCurrentUrl
       },
       {
         id: "settings",
-        title: "Open settings",
-        subtitle: "Theme, shortcuts, workspaces",
+        title: t("Open settings"),
+        subtitle: t("Theme, shortcuts, workspaces"),
         keywords: "options preferences",
         run: () => request({ type: MSG.openOptions })
       },
       {
         id: "toggle-sidebar",
-        title: "Toggle Zen sidebar",
-        subtitle: state.visible ? "Hide overlay" : "Show overlay",
+        title: t("Toggle Zen sidebar"),
+        subtitle: t(state.visible ? "Hide overlay" : "Show overlay"),
         keywords: "sidebar overlay",
         run: toggleSidebar
       },
       {
         id: "toggle-focus-mode",
-        title: "Toggle focus mode",
-        subtitle: state.immersive ? "Restore page chrome" : "Mute sticky distractions",
+        title: t("Toggle focus mode"),
+        subtitle: t(state.immersive ? "Restore page chrome" : "Mute sticky distractions"),
         keywords: "focus ads sticky",
         run: toggleImmersive
       },
-      ...workspaceCommands,
+      ...(privateTab ? [] : [
+        {
+          title: t("Save this page…"),
+          subtitle: t("Choose a collection"),
+          keywords: "save collection bookmark 收藏 保存 标签集",
+          run: () => openCollections(true)
+        },
+        {
+          title: t("Open collections"),
+          subtitle: t("Browse saved pages"),
+          keywords: "collections library 标签集",
+          run: () => openCollections(false)
+        }
+      ]),
+      ...actions.commands(),
       ...zenTabCommands(state.tabs, tabId => request({ type: MSG.activateTab, tabId }))
     ];
   }
@@ -463,7 +484,7 @@
   }
 
   function notify(message) {
-    elements.toast.textContent = message;
+    elements.toast.textContent = t(message);
     elements.toast.classList.add("is-visible");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {

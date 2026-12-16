@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Zentab Collections</title>
+    <link rel="stylesheet" href="./collections.css">
+  </head>
+  <body>
+    <main>
+      <nav class="toolbar" aria-label="Collections">
+        <a class="home" href="../newtab/newtab.html" title="Back to new tab">
+          <span class="brand" aria-hidden="true">Z</span> Zentab
+        </a>
+        <div class="actions">
+          <button id="importButton" disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 4v12m-5-5 5 5 5-5"/></svg>
+            <span>Import</span>
+          </button>
+          <input id="importFile" type="file" accept=".json,application/json" hidden>
+          <button id="exportButton" disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 16V4m-5 5 5-5 5 5"/></svg>
+            <span>Export all</span>
+          </button>
+        </div>
+      </nav>
+      <header class="page-header">
+        <div>
+          <h1>Collections</h1>
+          <p>Save pages on this device and reopen them in any workspace.</p>
+        </div>
+        <button id="saveButton" class="primary" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>
+          <span>Save tabs</span>
+        </button>
+      </header>
+      <p id="notice" role="alert" hidden></p>
+      <section id="library" hidden>
+        <aside>
+          <label class="search">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input type="search" id="filter" placeholder="Search names, titles or URLs" aria-label="Search names, titles or URLs" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="list-label">
+            <span>Saved collections</span>
+            <span id="collectionCount" aria-live="polite"></span>
+          </div>
+          <nav id="collections" aria-label="Saved collections"></nav>
+        </aside>
+        <article id="detail" hidden>
+          <header class="detail-header">
+            <div>
+              <div class="collection-title">
+                <h2 id="name" dir="auto"></h2>
+                <button id="pinButton" aria-pressed="false" aria-label="Pin to new tab">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 3 6.4 7 .9-5.1 5 1.3 7L12 18l-6.2 3.3 1.3-7L2 9.3l7-.9Z"/></svg>
+                </button>
+              </div>
+              <p id="meta"></p>
+            </div>
+            <div class="actions">
+              <button id="addButton">Add tabs</button>
+              <button id="renameButton">Rename</button>
+              <button id="exportCurrent">Export</button>
+              <button id="deleteButton" class="danger">Delete</button>
+            </div>
+          </header>
+          <div class="restore">
+            <label>
+              <span>Open new tabs in</span>
+              <select id="workspace"></select>
+            </label>
+            <button class="primary" id="restoreButton"></button>
+            <p id="restoreHint"></p>
+          </div>
+          <label id="batchChoice" hidden>
+            <input id="selectMissing" type="checkbox">
+            <span id="batchCount"></span>
+          </label>
+          <ul id="links"></ul>
+        </article>
+        <div class="empty" id="noMatch" hidden>
+          <h2>No matching collections</h2>
+          <button id="clearFilter">Clear search</button>
+        </div>
+      </section>
+      <section class="empty" id="empty" hidden>
+        <svg aria-hidden="true" viewBox="0 0 104 80">
+          <rect x="15" y="18" width="60" height="44" rx="8" transform="rotate(-15 45 40)"/>
+          <rect x="28" y="21" width="60" height="44" rx="8"/>
+          <path d="M28 34h60M37 28h1m5 0h1m14 14v14m-7-7h14"/>
+        </svg>
+        <h2>Keep related pages together</h2>
+        <p>Choose pages from this window. Your original tabs stay open.</p>
+        <button id="firstButton">Create a collection</button>
+      </section>
+    </main>
+
+    <dialog id="capture" aria-labelledby="captureTitle">
+      <form id="captureForm">
+        <h2 id="captureTitle">Save tabs</h2>
+        <label class="field"><span>Save to</span><select id="destination"></select></label>
+        <label class="field" id="nameField">
+          <span>Collection name</span>
+          <input id="newName" required maxlength="64" autocomplete="off" placeholder="e.g. Weekend reading">
+        </label>
+        <input id="captureFilter" type="search" aria-label="Filter tabs by title or URL" placeholder="Filter tabs by title or URL" autocomplete="off" spellcheck="false">
+        <div class="scope">
+          <label><input type="checkbox" id="selectAll"> <span id="selectionCount"></span></label>
+          <select id="scope" aria-label="Choose tabs from"></select>
+        </div>
+        <div id="candidates"></div>
+        <p id="captureHint">Only unique HTTP and HTTPS pages are shown. Saving keeps tabs open.</p>
+        <p class="error" role="alert"></p>
+        <footer>
+          <button type="button" data-cancel>Cancel</button>
+          <button type="submit" class="primary" id="saveSelection">Save</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="confirm" aria-labelledby="confirmTitle" aria-describedby="confirmCopy">
+      <form id="confirmForm">
+        <h2 id="confirmTitle"></h2>
+        <p id="confirmCopy"></p>
+        <label class="field" id="renameField" hidden>
+          <span>Collection name</span>
+          <input id="renameInput" maxlength="64" autocomplete="off">
+        </label>
+        <label id="compactField" hidden>
+          <input type="checkbox" id="compactExport" aria-describedby="confirmCopy">
+          <span>Omit page titles, query strings and URL fragments</span>
+        </label>
+        <ul id="preview" hidden></ul>
+        <p class="error" role="alert"></p>
+        <footer>
+          <button type="button" data-cancel>Cancel</button>
+          <button type="submit" id="confirmAction"></button>
+        </footer>
+      </form>
+    </dialog>
+
+    <script src="../shared/locale.js"></script>
+    <script src="../shared/page-strings.js"></script>
+    <script src="./strings.js"></script>
+    <script type="module" src="./collections.js"></script>
+  </body>
+</html>

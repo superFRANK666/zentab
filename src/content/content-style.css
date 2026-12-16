@@ -1,3 +1,5 @@
+@import url("../shared/tab-actions.css");
+
 :host {
   all: initial;
   --zen-muted: #aab7c4;
@@ -277,11 +279,13 @@
 
 .zen-sidebar-footer {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1.2fr .8fr;
 }
 
 .zen-footer-button {
   height: 38px;
+  min-width: 0;
+  padding: 0 2px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.045);
   text-align: center;
@@ -414,6 +418,7 @@
 .zen-sidebar.is-collapsed .zen-workspace-item span:not(.zen-color-dot),
 .zen-sidebar.is-collapsed .zen-workspace-item small,
 .zen-sidebar.is-collapsed .zen-tab-copy,
+.zen-sidebar.is-collapsed .zen-move,
 .zen-sidebar.is-collapsed .zen-close-tab,
 .zen-sidebar.is-collapsed .zen-footer-button,
 .zen-sidebar.is-collapsed #pinButton,
@@ -477,3 +482,13 @@
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
 }
+.zen-tab-row .zen-move {
+  position: absolute;
+  right: 34px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.zen-sidebar:not(.is-collapsed) .zen-tab-item { padding-right: 38px; }
+.zen-tab-row:not(:hover, :focus-within) .zen-move { opacity: .64; }
+.zen-sidebar .zen-workspace-item.is-drop-target { background: color-mix(in srgb, var(--accent), transparent 68%); }
+.zen-sidebar-footer:has(#collectionsButton[hidden]) { grid-template-columns: 1fr 1fr; }

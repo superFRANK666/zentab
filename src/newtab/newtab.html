@@ -13,7 +13,7 @@
           <span>Z</span>
         </div>
         <nav class="workspace-list" id="workspaceList"></nav>
-        <button class="rail-button" id="createWorkspaceButton" type="button" title="New workspace">+</button>
+        <button class="rail-button" id="createWorkspaceButton" type="button" title="New workspace" aria-label="New workspace">+</button>
       </aside>
 
       <section class="stage" aria-label="New tab">
@@ -24,7 +24,7 @@
           </div>
           <div class="topbar-actions">
             <button class="ghost-button" id="paletteButton" type="button">Commands &amp; tabs</button>
-            <button class="icon-button" id="settingsButton" type="button" title="Settings">⚙</button>
+            <button class="icon-button" id="settingsButton" type="button" title="Settings" aria-label="Settings">⚙</button>
           </div>
         </header>
 
@@ -42,6 +42,17 @@
               <button class="text-button" id="editShortcutsButton" type="button">Edit</button>
             </div>
             <div class="shortcut-grid" id="shortcutGrid"></div>
+            <section class="saved-block" id="savedBlock" hidden>
+              <div class="section-heading">
+                <h2>Collections</h2>
+                <a class="text-button" href="../collections/collections.html">View all</a>
+              </div>
+              <div id="collectionList"></div>
+              <p id="collectionHint">Save a group of pages to reopen later, even after a restart.</p>
+              <a class="save-tabs-link" href="../collections/collections.html#save" id="saveTabs">
+                <span aria-hidden="true">＋</span> <span>Save tabs</span>
+              </a>
+            </section>
           </div>
 
           <div class="surface-block">
@@ -62,7 +73,10 @@
       </div>
     </section>
 
+    <script src="../shared/locale.js"></script>
+    <script src="../shared/page-strings.js"></script>
     <script src="../shared/palette.js"></script>
+    <script src="../shared/tab-actions.js"></script>
     <script type="module" src="./newtab.js"></script>
   </body>
 </html>

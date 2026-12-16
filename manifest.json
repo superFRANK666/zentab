@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Zentab - Zen Experience Layer",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "minimum_chrome_version": "111",
-  "description": "A local Zen Browser inspired experience layer for Chrome: new tab, vertical tab overlay, workspaces, command palette, and focus mode.",
+  "default_locale": "en",
+  "description": "__MSG_extensionDescription__",
   "icons": {
     "16": "assets/icon16.png",
     "32": "assets/icon32.png",
@@ -11,7 +12,7 @@
     "128": "assets/icon128.png"
   },
   "action": {
-    "default_title": "Toggle Zentab sidebar",
+    "default_title": "__MSG_toggleSidebar__",
     "default_icon": {
       "16": "assets/icon16.png",
       "32": "assets/icon32.png",
@@ -43,7 +44,9 @@
         "https://*/*"
       ],
       "js": [
+        "src/shared/locale.js",
         "src/shared/palette.js",
+        "src/shared/tab-actions.js",
         "src/content/content-script.js"
       ],
       "run_at": "document_idle"
@@ -52,7 +55,8 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "src/content/content-style.css"
+        "src/content/content-style.css",
+        "src/shared/tab-actions.css"
       ],
       "matches": [
         "http://*/*",
@@ -65,25 +69,25 @@
       "suggested_key": {
         "default": "Alt+Shift+Z"
       },
-      "description": "Toggle Zentab sidebar overlay"
+      "description": "__MSG_toggleSidebar__"
     },
     "open-command-palette": {
       "suggested_key": {
         "default": "Alt+Shift+P"
       },
-      "description": "Open Zentab command palette"
+      "description": "__MSG_openPalette__"
     },
     "new-zen-tab": {
       "suggested_key": {
         "default": "Alt+Shift+N"
       },
-      "description": "Open a Zentab new tab"
+      "description": "__MSG_newTab__"
     },
     "toggle-focus-mode": {
       "suggested_key": {
         "default": "Alt+Shift+I"
       },
-      "description": "Toggle Zentab focus mode on the current page"
+      "description": "__MSG_toggleFocus__"
     }
   }
 }

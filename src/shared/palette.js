@@ -1,5 +1,6 @@
 // Classic script shared by the isolated content world and the new tab page.
 function createZenPalette({ elements, prefix, commands, onError }) {
+  const { t } = ZenLocale;
   const { palette, paletteInput: input, paletteList: list } = elements;
   let previous;
   let selected = 0;
@@ -24,6 +25,7 @@ function createZenPalette({ elements, prefix, commands, onError }) {
 
   function render() {
     if (!open()) return;
+    input.setAttribute("aria-label", t("Search commands and open tabs"));
     const query = input.value.trim().toLowerCase();
     matches = commands().filter(item => !query ||
       [item.title, item.subtitle, item.keywords].some(text => text?.toLowerCase().includes(query))
@@ -31,7 +33,7 @@ function createZenPalette({ elements, prefix, commands, onError }) {
     list.replaceChildren();
     input.removeAttribute("aria-activedescendant");
     if (!matches.length) {
-      list.textContent = "No matching commands or tabs.";
+      list.textContent = t("No matching commands or tabs.");
       return;
     }
     selected = Math.min(selected, matches.length - 1);
@@ -63,7 +65,9 @@ function createZenPalette({ elements, prefix, commands, onError }) {
     });
     if (matches.length > pageSize) {
       const info = document.createElement("div");
-      info.textContent = `${start + 1}–${Math.min(start + pageSize, matches.length)} of ${matches.length} · ↑ ↓ or refine search`;
+      info.textContent = t("{start}–{end} of {total} · ↑ ↓ or refine search", {
+        start: start + 1, end: Math.min(start + pageSize, matches.length), total: matches.length
+      });
       rows.append(info);
     }
     list.replaceChildren(rows);
@@ -88,7 +92,7 @@ function createZenPalette({ elements, prefix, commands, onError }) {
   }
 
   input.setAttribute("role", "combobox");
-  input.setAttribute("aria-label", "Search commands and open tabs");
+  input.setAttribute("aria-label", t("Search commands and open tabs"));
   input.setAttribute("aria-controls", list.id);
   input.setAttribute("aria-expanded", "true");
   list.setAttribute("role", "listbox");
@@ -130,8 +134,8 @@ function createZenPalette({ elements, prefix, commands, onError }) {
 function zenTabCommands(tabs, activate) {
   return tabs.filter(tab => !tab.active).map(tab => ({
     title: tab.title,
-    subtitle: "Tab · " + tab.url,
-    keywords: "switch tab",
+    subtitle: ZenLocale.t("Tab") + " · " + tab.url,
+    keywords: "switch tab 标签页",
     run: () => activate(tab.id)
   }));
 }

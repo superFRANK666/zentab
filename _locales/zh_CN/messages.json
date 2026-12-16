@@ -1,0 +1,7 @@
+{
+  "extensionDescription": { "message": "通过垂直侧栏和命令面板查找网页，用工作区整理标签页，把常用页面保存为本地标签集。" },
+  "toggleSidebar": { "message": "显示或隐藏 Zentab 侧栏" },
+  "openPalette": { "message": "打开 Zentab 命令面板" },
+  "newTab": { "message": "新建 Zentab 标签页" },
+  "toggleFocus": { "message": "切换当前页面的 Zentab 专注模式" }
+}

@@ -1,0 +1,27 @@
+.zen-move {
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  font-size: 16px;
+  color: var(--zen-muted, var(--muted));
+}
+.zen-move select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.zen-move:is(:hover, :focus-within), .is-drop-target {
+  background: color-mix(in srgb, var(--accent), transparent 76%);
+  color: inherit;
+}
+.zen-move:focus-within, .is-drop-target {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}

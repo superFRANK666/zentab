@@ -1,3 +1,24 @@
+# Zentab v1.2.0 · Main branch
+
+## Collections
+
+- Save selected web pages from the current window or one workspace. Filter by title or URL, append to an existing collection, or use **Save this page** on a website. The original tabs stay open.
+- Search saved pages, rename collections, remove links and pin up to three collections to the new tab page. Collections survive browser restarts and settings resets.
+- Reopen selected pages in a workspace. Each click opens up to 20 background tabs. Pages already open in that window are skipped, and redirects are excluded from the next batch while their tabs remain open.
+- Export one collection or the entire library as JSON. A single export can replace titles with host names and omit queries and fragments. Review paths and collection names before sharing. Full backups contain plain-text titles and complete URLs. Pins are local preferences.
+- Preview and validate imports. Identical collection names and ordered URL lists are skipped. Imports never overwrite existing collections or open tabs. Stale edits from another view are rejected.
+- Collections accept HTTP and HTTPS pages in regular windows, excluding embedded credentials. Limits are 100 collections, 200 links per collection and 2 MiB each for the library and import file.
+
+## Workspaces and interface
+
+- Move a tab by dragging it to a workspace, using its ↗ menu or searching for **Move current tab to** in the command palette. Moving the active tab follows it into the destination. Pinned tabs and manually grouped tabs stay protected.
+- Use English or Simplified Chinese across the sidebar, new tab, collections, settings and command palette. The interface follows the browser language by default. Chrome controls use its own locale.
+- Build workspace menus on demand, plan Chrome groups in one pass and skip unchanged group updates. Restrict direct local storage access to trusted extension contexts.
+
+## Upgrade
+
+Chrome 111 or newer is required. No new permissions are requested. Include `_locales` alongside `manifest.json`, `assets` and `src`. Replace the files in the original folder, reload Zentab in `chrome://extensions/` and refresh existing web pages.
+
 # Zentab v1.1.0
 
 - Find open tabs from either command palette. Search by title or address, then press Enter to switch. Arrow keys move through results, including across pages of 60 matches.

@@ -1,5 +1,9 @@
+export const NEWTAB_COLLECTION_SLOTS = 3;
+
 export const STORAGE_KEYS = Object.freeze({
   settings: "zen_settings",
+  collections: "zen_collections",
+  collectionIndex: "zen_collection_index",
   workspaces: "zen_workspaces",
   activeWorkspaceId: "zen_active_workspace_id",
   tabWorkspaceMap: "zen_tab_workspace_map"
@@ -8,6 +12,11 @@ export const STORAGE_KEYS = Object.freeze({
 export const MESSAGE_TYPES = Object.freeze({
   getBootstrap: "ZEN_GET_BOOTSTRAP",
   getTabs: "ZEN_GET_TABS",
+  moveTab: "ZEN_MOVE_TAB",
+  openCollections: "ZEN_OPEN_COLLECTIONS",
+  editCollection: "ZEN_EDIT_COLLECTION",
+  importCollections: "ZEN_IMPORT_COLLECTIONS",
+  restoreCollection: "ZEN_RESTORE_COLLECTION",
   activateTab: "ZEN_ACTIVATE_TAB",
   closeTab: "ZEN_CLOSE_TAB",
   closeCurrentTab: "ZEN_CLOSE_CURRENT_TAB",
@@ -43,6 +52,7 @@ export const DEFAULT_SHORTCUTS = Object.freeze([
 export const DEFAULT_SETTINGS = Object.freeze({
   version: 1,
   theme: "dark",
+  language: "auto",
   searchEngine: "google",
   accent: "#8bd3dd",
   sidebarMode: "expanded",
@@ -86,6 +96,7 @@ export const TAB_GROUP_COLORS = Object.freeze([
   "orange"
 ]);
 
+export const COLLECTIONS_PATH = "src/collections/collections.html";
 export const NEWTAB_PATH = "src/newtab/newtab.html";
 export const SEARCH_ENGINES = Object.freeze({
   google: "https://www.google.com/search?q=",

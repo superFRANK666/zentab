@@ -1,12 +1,14 @@
 <div align="center">
   <img src="assets/icon128.png" width="72" height="72" alt="">
   <h1>Zentab</h1>
-  <p><strong>在 Chrome 里用垂直侧栏整理标签，按标题或网址找回打开的页面。</strong></p>
-  <p>Organize Chrome tabs in a vertical sidebar and find open pages by title or URL.</p>
+  <p><strong>用侧栏整理 Chrome 标签页，把一组资料留到下次继续读。</strong></p>
+  <p>Organize Chrome tabs in a sidebar and save groups of pages to revisit later.</p>
   <p>
-    <a href="https://github.com/superFRANK666/zentab/releases/latest"><strong>下载最新版 · Latest release</strong></a>
+    <a href="https://github.com/superFRANK666/zentab/releases/latest"><strong>最新发布版 · Latest release</strong></a>
     &nbsp; · &nbsp;
-    <a href="https://github.com/superFRANK666/zentab/releases/download/v1.1.0/Zentab-v1.1.0.zip"><strong>v1.1.0 ZIP</strong></a>
+    <a href="https://github.com/superFRANK666/zentab/releases/download/v1.1.0/Zentab-v1.1.0.zip">v1.1.0 ZIP</a>
+    &nbsp; · &nbsp;
+    <a href="https://github.com/superFRANK666/zentab/archive/refs/heads/main.zip"><strong>体验新功能 · Try main</strong></a>
   </p>
   <p>
     <a href="#中文安装教程">中文安装教程</a> ·
@@ -16,61 +18,79 @@
   </p>
 </div>
 
+> **v1.2.0 · main**　标签集、跨工作区移动和中英文界面已进入主分支。请下载 [main 源码包](https://github.com/superFRANK666/zentab/archive/refs/heads/main.zip) 体验。已发布的 v1.1.0 使用英文界面。<br>
+> **v1.2.0 · main** includes Collections, tab moves and a bilingual interface. Get the [main ZIP](https://github.com/superFRANK666/zentab/archive/refs/heads/main.zip) to try them. The published v1.1.0 release uses English.
+
 ![Zentab 网页侧栏，显示工作区、垂直标签和专注模式按钮 · Vertical tabs and workspaces on a sample page](docs/screenshots/sidebar.png)
 
 ## 中文安装教程
 
-Zentab 是一款受 Zen Browser 启发的 Chrome 扩展。你可以把工作、阅读和个人页面分到不同工作区，在新标签页访问常用网站，也可以直接在当前网页打开命令面板。设置和快捷链接保存在本机，无需注册或编译。
+Zentab 是一款受 Zen Browser 启发的扩展，适用于 **桌面版 Chrome 111 及以上版本**。工作区用来整理当前打开的标签页，标签集用来保存以后还会用到的网页。数据保存在本机，无需注册或编译。
 
-**适用于桌面版 Chrome 111 及以上版本。** 当前扩展界面使用英文。
-
-1. 打开[最新版下载页](https://github.com/superFRANK666/zentab/releases/latest)，在 **Assets** 下下载文件名以 `Zentab-v` 开头的 ZIP。也可以[直接下载 v1.1.0](https://github.com/superFRANK666/zentab/releases/download/v1.1.0/Zentab-v1.1.0.zip)。
-2. 将 ZIP 解压到准备长期保留的文件夹。打开文件夹，确认能直接看到 `manifest.json`、`assets` 和 `src`。
+1. 下载 [main 源码包](https://github.com/superFRANK666/zentab/archive/refs/heads/main.zip) 体验 v1.2.0，或从[发布页](https://github.com/superFRANK666/zentab/releases/latest)的 **Assets** 下载 [Zentab-v1.1.0.zip](https://github.com/superFRANK666/zentab/releases/download/v1.1.0/Zentab-v1.1.0.zip)。
+2. 解压到准备长期保留的文件夹。源码包需进入 `zentab-main`，确认能直接看到 `manifest.json`、`_locales`、`assets` 和 `src`。v1.1.0 没有 `_locales`。
 3. 在 Chrome 地址栏输入 `chrome://extensions/`，开启右上角的**开发者模式**。
-4. 点击**加载已解压的扩展程序**，选择第 2 步中包含 `manifest.json` 的文件夹。
+4. 点击**加载已解压的扩展程序**，选择包含 `manifest.json` 的文件夹。
 5. 打开新标签页，看到时钟和快捷链接即表示加载成功。刷新已打开的普通网页，按 `Alt+Shift+Z` 显示或隐藏侧栏。
 
-**首次使用**　按 `Alt+Shift+P`，输入网页标题的一部分，用 ↑ / ↓ 选择，再按 Enter 跳转。想让侧栏平时收起，可以在新标签页点击齿轮，将 **Sidebar default** 设为 **Auto hide**。
+**原目录升级**　将新版文件放到原安装目录，替换旧文件，确保 `manifest.json` 位置不变。在扩展管理页点击 Zentab 卡片上的重新加载按钮，再刷新已打开的网页。请保留安装目录和原有扩展，避免丢失本机设置。
 
-**更新**　将新版解压到原安装目录，替换旧文件。在 `chrome://extensions/` 中点击 Zentab 卡片上的重新加载按钮，再刷新已打开的网页。请保留安装目录，Chrome 会从这里读取扩展。
+### 用 v1.2.0 接着上次的工作
+
+- **保存资料**　在新标签页点击「保存标签页」，按窗口或工作区取出候选网页，再按标题或网址筛选。勾选后新建标签集，或追加到已有标签集。原标签保持打开。只想保存当前网页时，按 `Alt+Shift+P`，搜索「保存此页」。
+- **下次继续**　在侧栏打开「标签集」，按名称、标题或网址搜索。点击星标可将最多 3 个常用标签集固定到新标签页。选择目标工作区后，勾选需要恢复的网页。每次最多在后台打开 20 个，当前窗口已打开的网页可以直接切换过去。
+- **移动标签**　将侧栏或最近标签里的网页拖到工作区，或点击旁边的 ↗ 选择目的地。也可以在命令面板搜索「将当前标签页移到」。固定标签和手动分组的标签需先解除固定或移出该组。
+- **切换语言**　在新标签页点击齿轮，进入「外观 → 界面语言」，可选跟随浏览器、简体中文或 English。工作区名称等自定义内容保持原样。
 
 ## English setup
 
-Zentab is a Zen Browser–inspired extension for **desktop Chrome 111 or later**. Separate work, reading and personal tabs into workspaces, start from a new tab with your favorite links, or switch pages from the command palette. Settings and quick links stay on your device. No account or build step is required.
+Zentab is a Zen Browser–inspired extension for **desktop Chrome 111 or later**. Workspaces organize open tabs. Collections save links for your next session. Data stays on your device. No account or build step is required.
 
-1. Open the [latest release](https://github.com/superFRANK666/zentab/releases/latest) and download the `Zentab-v…zip` file under **Assets**, or [download v1.1.0 directly](https://github.com/superFRANK666/zentab/releases/download/v1.1.0/Zentab-v1.1.0.zip).
-2. Extract the ZIP to a permanent folder. Open it and look for `manifest.json`, `assets` and `src` together.
+1. Download the [main ZIP](https://github.com/superFRANK666/zentab/archive/refs/heads/main.zip) to try v1.2.0, or get [Zentab-v1.1.0.zip](https://github.com/superFRANK666/zentab/releases/download/v1.1.0/Zentab-v1.1.0.zip) under **Assets** on the [release page](https://github.com/superFRANK666/zentab/releases/latest).
+2. Extract the ZIP to a permanent folder. For the source ZIP, open `zentab-main` and look for `manifest.json`, `_locales`, `assets` and `src` together. The v1.1.0 ZIP omits `_locales`.
 3. Enter `chrome://extensions/` in Chrome’s address bar and enable **Developer mode**.
 4. Click **Load unpacked** and select the folder containing `manifest.json`.
 5. Open a new tab. You should see the clock and quick links. Refresh an existing web page and press `Alt+Shift+Z` to toggle the sidebar.
 
-**Try it** — Press `Alt+Shift+P`, type part of a page title, use ↑ / ↓ to select a result and press Enter. To keep the sidebar out of the way, open the gear on the new tab page and set **Sidebar default** to **Auto hide**.
+**Updating in place** keeps the extension path stable. Replace the files in the original folder, click **Reload** on the Zentab card, then refresh open pages. Keep the extension installed and the folder in place to preserve local settings.
 
-**Update** — Replace the files in the original installation folder with the new ZIP contents. Click **Reload** on the Zentab card at `chrome://extensions/`, then refresh open web pages. Keep the folder in place so Chrome can load the extension.
+### Pick up where you left off in v1.2.0
+
+- **Save a reading list.** Choose **Save tabs** on the new tab page. Filter the window or a workspace by title or URL. Save the checked pages to a new or existing collection. The original tabs stay open. For a single web page, press `Alt+Shift+P` and search for **Save this page**.
+- **Resume later.** Open **Collections** in the sidebar and search names, titles or URLs. Star up to three collections to keep them on the new tab page. Pick a workspace and check the links to reopen. Zentab opens up to 20 background tabs per click. Switch directly to a page already open in this window.
+- **Move tabs.** Drag a sidebar or recent tab onto a workspace, use the ↗ menu, or search for **Move current tab to** in the command palette. Unpin pinned tabs or remove manually grouped tabs from their Chrome group before moving them.
+- **Choose a language.** Open the gear on the new tab page and go to **Appearance → Language**. Choose the browser default, English or 简体中文. Custom names stay as you entered them.
 
 ## Screenshots
 
-以下截图和页首侧栏均来自 Chrome 中实际运行的 v1.1.0，网页与标签为演示内容。<br>
-Captured in Chrome with the published v1.1.0 extension, using sample pages and tabs.
+以下截图和页首侧栏均来自 Chrome 中实际运行的 v1.2.0，网页和标签为演示内容。<br>
+Captured in Chrome with v1.2.0 from the main branch, using sample pages and tabs.
+
+### 标签集 · Collections
+
+三篇资料中已有一篇打开，只需将另外两篇恢复到 Research 工作区。<br>
+One of three pages is already open. Restore the other two in the Research workspace.
+
+![中文标签集，已勾选两个网页，第三个可直接切换 · Two pages selected for restore and one open tab](docs/screenshots/collections.png)
 
 ### 新标签页 · New tab
 
-从左侧切换工作区，或从右侧返回最近浏览的页面。<br>
-Switch workspaces on the left or revisit a recent tab on the right.
+在左侧切换工作区，从星标标签集或最近标签继续浏览。<br>
+Switch workspaces on the left or jump back into a pinned collection or recent tab.
 
-![深色新标签页，显示时钟、搜索栏、快捷链接和最近标签 · Dark new tab with clock, search, quick links and recent tabs](docs/screenshots/new-tab.png)
+![新标签页显示时钟、搜索、快捷链接、标签集和最近标签 · New tab with clock, search, shortcuts, collections and recent tabs](docs/screenshots/new-tab.png)
 
 ### 命令面板 · Command palette
 
-输入 `coast` 就能找到两个相关标签。按 Esc 关闭面板。<br>
-Typing `coast` finds two matching tabs. Press Esc to dismiss the palette.
+在新标签页输入 `coast` 找到一个标签集和两个打开的标签。按 ↑ / ↓ 选择，Enter 打开，Esc 关闭。<br>
+Type `coast` on the new tab palette to find one collection and two open tabs. Use ↑ / ↓ to select, Enter to open and Esc to dismiss.
 
-![命令面板中的两个匹配标签 · Two open tabs matching coast](docs/screenshots/palette.png)
+![命令面板中的标签集和标签页 · A collection and two tabs matching coast](docs/screenshots/palette.png)
 
 ### 设置 · Settings
 
-切换浅色、深色或跟随系统，选择搜索引擎，编辑工作区名称和颜色。<br>
-Choose light, dark or system mode, pick a search engine and customize workspace names and colors.
+切换语言、主题和搜索引擎，编辑工作区名称和颜色。<br>
+Choose a language, theme and search engine, then customize workspace names and colors.
 
 ![浅色设置页与工作区编辑器 · Light theme settings and workspace editor](docs/screenshots/settings.png)
 
@@ -79,31 +99,40 @@ Choose light, dark or system mode, pick a search engine and customize workspace 
 | 默认快捷键 / Default | 中文 | English |
 | --- | --- | --- |
 | `Alt+Shift+Z` | 显示或隐藏网页侧栏 | Toggle the sidebar |
-| `Alt+Shift+P` | 搜索命令和已打开的标签 | Search commands and open tabs |
+| `Alt+Shift+P` | 搜索命令和已打开的标签，新标签页还可搜索标签集名称 | Find commands and tabs, plus collection names on the new tab page |
 | `Alt+Shift+N` | 打开 Zentab 新标签页 | Open a Zentab new tab |
 | `Alt+Shift+I` | 切换当前页面的专注模式 | Toggle focus mode on the current page |
 
 macOS 上的 Alt 对应 Option（⌥）。如果快捷键冲突，请在 `chrome://extensions/shortcuts` 中查看或修改。<br>
 On macOS, Alt is Option (⌥). Check or reassign conflicting shortcuts at `chrome://extensions/shortcuts`.
 
-## 使用限制与隐私 · Limits and privacy
+## 备份与隐私 · Backups and privacy
 
-- **工作区**　Zentab 用 Chrome 标签组折叠非活动工作区。固定标签始终可见。工作区选择在窗口间共享，标签计数和搜索结果只覆盖当前窗口。<br>
-  **Workspaces** use Chrome tab groups to collapse inactive workspaces. Pinned tabs stay available. Workspace selection is shared across windows, while counts and search results cover the current window.
-- **重启浏览器**　Zentab 仅管理本次会话中由它创建的标签组，不接管手动分组或重启后恢复的分组。重启后标签与工作区的对应关系可能变化。<br>
+- **保存范围**　只保存普通窗口的 HTTP/HTTPS 网页标题和网址，排除内嵌用户名或密码的地址。完整网址去重时保留查询参数和锚点。标签集保存链接，阅读进度、表单和网页正文不会随之保存。<br>
+  **Saved data** includes titles and URLs of regular HTTP/HTTPS pages. Incognito tabs and addresses with embedded credentials are excluded. Matching uses the complete normalized URL, including queries and fragments. Page contents, form values and scroll positions are outside the backup.
+- **导出**　可导出当前标签集或全部标签集。默认 JSON 是明文，完整网址可能含有敏感信息。单独导出时可选择移除标题、查询参数和锚点，并预览合并后的链接。分享前请复查名称和路径，部分链接可能依赖被移除的参数。<br>
+  **Export** one collection or the entire library. The default JSON contains plain-text titles and full URLs that can include sensitive data. For one collection, you can omit page titles, queries and fragments, then review the merged links. Check names and paths before sharing. Some links require their original parameters.
+- **导入**　先预览，确认后再添加。名称和网址顺序都相同的标签集将跳过。不会打开网页或覆盖已有内容。固定状态仅保留在本机。重置设置会保留标签集。<br>
+  **Import** shows a preview before adding anything. Identical names and ordered URL lists are skipped. Import keeps existing collections intact and opens no tabs. Pins stay local. Resetting settings keeps collections.
+- **容量**　最多 100 个标签集，每个最多 200 个网页。整个标签库和单个导入文件各限 2 MiB。<br>
+  **Limits** are 100 collections with up to 200 pages each. The library and each import file are limited to 2 MiB each.
+
+<details>
+<summary>工作区、搜索与权限 · Workspaces, search and permissions</summary>
+
+- **工作区**　Zentab 用 Chrome 标签组折叠非活动工作区。固定标签始终可见。工作区选择在窗口间共享，标签计数和打开的标签搜索仅覆盖当前窗口。<br>
+  **Workspaces** use Chrome tab groups to collapse inactive workspaces. Pinned tabs stay available. Workspace selection is shared across windows. Counts and open-tab searches cover the current window.
+- **重启浏览器**　Zentab 仅管理本次会话中由它创建的标签组。手动分组和重启后恢复的分组会保留，标签与工作区的对应关系可能变化。<br>
   **After a restart**, tab membership may change. Zentab manages only groups it created in the current session, leaving manual and restored groups alone.
-- **网页侧栏**　侧栏覆盖普通网页，不替换 Chrome 原生标签栏。在 `chrome://` 页面、Chrome 应用商店及其他受限页面无法使用。专注模式只会淡化部分固定元素。<br>
+- **网页侧栏**　侧栏覆盖普通网页，Chrome 原生标签栏仍然可见。在 `chrome://` 页面、Chrome 应用商店及其他受限页面无法使用。专注模式只会淡化部分固定元素。<br>
   **The sidebar** overlays ordinary web pages and leaves Chrome’s native tab strip in place. It cannot run on `chrome://` pages, the Chrome Web Store or other restricted pages. Focus mode dims selected fixed or sticky elements.
 - **搜索**　命令面板在本地查找标签。提交新标签页的网络搜索时，搜索词会发送给所选引擎，默认为 Google，也可选 Bing、DuckDuckGo 或百度。<br>
   **Search** in the command palette runs locally. Submitting a web search from the new tab page sends the query to the selected engine. Google is the default, with Bing, DuckDuckGo and Baidu available in Settings.
 
-<details>
-<summary>权限用途 · Permissions</summary>
-
 | 权限 / Permission | 用途 / Purpose |
 | --- | --- |
-| `storage` | 保存本地设置、工作区和标签归属 / Store settings, workspaces and tab assignments locally |
-| `tabs` | 读取标签标题和网址，切换、新建和关闭标签 / Read titles and URLs, activate, create and close tabs |
+| `storage` | 本机保存设置、工作区、标签归属和标签集 / Store settings, workspaces, tab assignments and collections locally |
+| `tabs` | 读取标题和网址，切换、新建和关闭标签 / Read titles and URLs, activate, create and close tabs |
 | `tabGroups` | 创建、展开和折叠工作区标签组 / Create, expand and collapse workspace groups |
 | `http://*/*`、`https://*/*` | 在普通网页显示侧栏、命令面板和专注模式 / Run the sidebar, command palette and focus mode on web pages |
 
@@ -111,17 +140,26 @@ On macOS, Alt is Option (⌥). Check or reassign conflicting shortcuts at `chrom
 
 ## 开发与测试 · Development
 
-[Manifest V3](manifest.json) · [Background](src/background/) · [Overlay](src/content/) · [New tab](src/newtab/) · [Settings](src/options/) · [Shared code](src/shared/) · [Release notes](RELEASE_NOTES.md)
+[Manifest V3](manifest.json) · [Background](src/background/) · [Overlay](src/content/) · [New tab](src/newtab/) · [Collections](src/collections/) · [Settings](src/options/) · [Shared code](src/shared/) · [Release notes](RELEASE_NOTES.md)
 
 使用 Node.js 22.12+ 运行核心测试。浏览器测试使用独立临时配置，只有开发测试需要 Playwright。<br>
 Use Node.js 22.12+ for the core tests. Browser checks run in a temporary profile and require Playwright only for development.
 
 ```sh
-node --test tests/core.test.mjs
+node --test tests/*.test.mjs
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 node tests/browser.cjs
+node tests/collections.browser.cjs
+node tests/overlay.browser.cjs
 ```
 
-如需使用本机 Chrome for Testing，将 `CHROMIUM_PATH` 设为其可执行文件路径。<br>
-To use an existing Chrome for Testing binary, set `CHROMIUM_PATH` to its executable path.
+如需使用本机 Chrome for Testing，将 `CHROMIUM_PATH` 设为其可执行文件路径。将 `ZENTAB_DIR` 设为解压目录可测试安装包。<br>
+Set `CHROMIUM_PATH` to an existing Chrome for Testing executable or `ZENTAB_DIR` to an unpacked extension for package testing.
+
+在仓库根目录打包已提交的扩展文件。<br>
+Package the committed extension files from the repository root.
+
+```sh
+git archive --format=zip --output=Zentab-v1.2.0.zip HEAD manifest.json _locales assets src
+```

@@ -40,6 +40,14 @@
           </div>
           <div class="control-stack">
             <label class="field">
+              <span>Language</span>
+              <select id="languageSelect">
+                <option value="auto">Browser language</option>
+                <option value="en">English</option>
+                <option value="zh-CN">简体中文</option>
+              </select>
+            </label>
+            <label class="field">
               <span>Theme</span>
               <select id="themeSelect">
                 <option value="dark">Dark</option>
@@ -118,13 +126,15 @@
         <section class="settings-section danger-zone" id="reset">
           <div class="section-copy">
             <h2>Reset</h2>
-            <p>Restore default settings, workspaces, quick links, and tab mappings.</p>
+            <p>Restore default settings, workspaces, quick links, and tab mappings. Saved collections are kept.</p>
           </div>
           <button class="danger-button" id="resetButton" type="button">Reset all settings</button>
         </section>
       </section>
     </main>
 
+    <script src="../shared/locale.js"></script>
+    <script src="../shared/page-strings.js"></script>
     <script type="module" src="./options.js"></script>
   </body>
 </html>

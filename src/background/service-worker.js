@@ -1,3 +1,4 @@
+import { changeLibrary, openCollections, restoreCollection } from "./collections.js";
 import {
   MESSAGE_TYPES,
   NEWTAB_PATH,
@@ -30,11 +31,13 @@ function enqueue(task) {
 }
 
 chrome.runtime.onInstalled.addListener(() => enqueue(async () => {
+  await chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
   await ensureDefaults();
   await reconcileTabs();
 }));
 
 chrome.runtime.onStartup.addListener(() => enqueue(async () => {
+  await chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
   await reconcileTabs();
   await applyWorkspaceGroups();
 }));
@@ -83,7 +86,7 @@ chrome.tabs.onReplaced.addListener((added, removed) => enqueue(async () => {
 }));
 chrome.tabs.onUpdated.addListener((_id, change) => {
   if ("pinned" in change) scheduleReconcile();
-  else if ("title" in change || "url" in change) scheduleBroadcast();
+  else if ("title" in change || "url" in change || "groupId" in change) scheduleBroadcast();
 });
 chrome.tabs.onActivated.addListener(scheduleBroadcast);
 chrome.tabs.onMoved.addListener(scheduleBroadcast);
@@ -113,6 +116,23 @@ async function handleMessage(message, sender) {
       return ok(await getBootstrap(sender));
     case MSG.getTabs:
       return ok({ tabs: await getTabsForSender(sender) });
+    case MSG.openCollections:
+      await openCollections(sender, message.captureCurrent);
+      return ok();
+    case MSG.editCollection:
+    case MSG.importCollections:
+      return ok(await changeLibrary(message, sender));
+    case MSG.restoreCollection: {
+      const result = await restoreCollection(message, sender);
+      if (result.activateId != null) await activateWorkspaceTab(result.activateId);
+      if (result.opened) {
+        await applyWorkspaceGroups(undefined, sender.tab.windowId, message.workspaceId);
+        scheduleBroadcast();
+      }
+      return ok(result);
+    }
+    case MSG.moveTab:
+      return ok(await moveTab(message.tabId, message.workspaceId, sender));
     case MSG.activateTab:
       await activateWorkspaceTab(Number(message.tabId));
       return ok();
@@ -187,10 +207,11 @@ async function getActiveTab(windowId) {
 async function getTabsForSender(sender) {
   const query = sender?.tab?.windowId ? { windowId: sender.tab.windowId } : { lastFocusedWindow: true };
   const tabs = await tabsQuery(query);
+  const owned = tabs.some(tab => tab.groupId >= 0) ? await managedGroupIds() : new Set();
   return tabs
     .slice()
     .sort((a, b) => (a.index || 0) - (b.index || 0))
-    .map(serializeTab);
+    .map(tab => ({ ...serializeTab(tab), manualGroup: tab.groupId >= 0 && !owned.has(tab.groupId) }));
 }
 
 async function getBootstrap(sender) {
@@ -219,6 +240,8 @@ function serializeTab(tab) {
     index: tab.index,
     active: Boolean(tab.active),
     pinned: Boolean(tab.pinned),
+    incognito: Boolean(tab.incognito),
+    pendingUrl: tab.pendingUrl || "",
     title: tab.title || tab.pendingUrl || tab.url || "Untitled",
     url: tab.url || tab.pendingUrl || "",
     groupId: typeof tab.groupId === "number" ? tab.groupId : -1,
@@ -238,6 +261,30 @@ async function reconcileTabs() {
   }
   if (JSON.stringify(map) === JSON.stringify(state.tabWorkspaceMap)) return;
   await saveWorkspaceState(hydrateWorkspaceTabs(state.workspaces, map), state.activeWorkspaceId, map);
+}
+
+async function managedGroupIds() {
+  const { managedGroups = {} } = await chrome.storage.session.get("managedGroups");
+  return new Set(Object.values(managedGroups));
+}
+
+async function moveTab(tabId, workspaceId, sender) {
+  if (!sender.tab || !Number.isSafeInteger(tabId) || tabId < 0) throw new Error("Invalid tab.");
+  const state = await getZenState();
+  const workspace = state.workspaces.find(ws => ws.id === workspaceId);
+  if (!workspace) throw new Error("Workspace unavailable.");
+  const tab = await chrome.tabs.get(tabId);
+  if (tab.windowId !== sender.tab.windowId) throw new Error("This tab moved to another window.");
+  if (tab.pinned) throw new Error("Unpin this tab before moving it.");
+  if (tab.groupId >= 0 && !(await managedGroupIds()).has(tab.groupId)) {
+    throw new Error("Remove this tab from its Chrome group before moving it.");
+  }
+  const map = { ...state.tabWorkspaceMap, [tabId]: workspace.id };
+  const activeId = tab.active ? workspace.id : state.activeWorkspaceId;
+  await saveWorkspaceState(hydrateWorkspaceTabs(state.workspaces, map), activeId, map);
+  await applyWorkspaceGroups(activeId, tab.windowId, tab.active ? undefined : workspace.id);
+  await broadcastAll({ type: MSG.stateChanged });
+  return { name: workspace.name };
 }
 
 async function activateWorkspaceTab(tabId) {
@@ -399,58 +446,51 @@ async function tabsForWorkspace(workspaceId, windowId) {
   return tabs.filter((tab) => state.tabWorkspaceMap[String(tab.id)] === workspaceId && !tab.pinned);
 }
 
-async function applyWorkspaceGroups(activeWorkspaceIdOverride, windowId) {
+async function applyWorkspaceGroups(activeWorkspaceIdOverride, windowId, onlyWorkspaceId) {
   const state = await getZenState();
   const activeWorkspaceId = activeWorkspaceIdOverride || state.activeWorkspaceId;
   const query = windowId ? { windowId } : {};
   const tabs = await tabsQuery(query);
   // Group IDs only identify a group during this browser session.
   const { managedGroups = {} } = await chrome.storage.session.get("managedGroups");
-  const live = new Set((await chrome.tabGroups.query({})).map(group => group.id));
+  const live = new Map((await chrome.tabGroups.query({})).map(group => [group.id, group]));
   for (const key of Object.keys(managedGroups)) {
-    if (!live.has(managedGroups[key])) delete managedGroups[key];
+    const group = live.get(managedGroups[key]);
+    if (!group || !key.startsWith(group.windowId + "/")) delete managedGroups[key];
   }
   const owned = new Set(Object.values(managedGroups));
-  const tabsByWindow = new Map();
+  const workspaces = new Map(state.workspaces.map(ws => [ws.id, ws]));
+  const plans = new Map();
 
+  // Each tab contributes to one group in its own window. Leave pinned tabs
+  // and user-created groups untouched, including after session restoration.
   for (const tab of tabs) {
-    if (tab.id == null || tab.pinned) continue;
-    if (tab.groupId >= 0 && !owned.has(tab.groupId)) continue;
-    const workspaceId = state.tabWorkspaceMap[String(tab.id)];
-    if (!workspaceId) continue;
-    if (!tabsByWindow.has(tab.windowId)) tabsByWindow.set(tab.windowId, []);
-    tabsByWindow.get(tab.windowId).push(tab);
+    if (tab.id == null || tab.pinned || (tab.groupId >= 0 && !owned.has(tab.groupId))) continue;
+    const workspace = workspaces.get(state.tabWorkspaceMap[tab.id]);
+    if (!workspace || (onlyWorkspaceId && workspace.id !== onlyWorkspaceId)) continue;
+    const key = tab.windowId + "/" + workspace.id;
+    if (!plans.has(key)) plans.set(key, {
+      workspace, windowId: tab.windowId, missing: [], collapsed: workspace.id !== activeWorkspaceId
+    });
+    const plan = plans.get(key);
+    if (tab.active) plan.collapsed = false;
+    if (tab.groupId !== managedGroups[key]) plan.missing.push(tab.id);
   }
 
-  for (const windowTabs of tabsByWindow.values()) {
-    for (const workspace of state.workspaces) {
-      const tabIds = windowTabs
-        .filter((tab) => state.tabWorkspaceMap[String(tab.id)] === workspace.id)
-        .map((tab) => tab.id);
-
-      if (!tabIds.length) continue;
-
-      try {
-        const key = windowTabs[0].windowId + "/" + workspace.id;
-        let groupId = managedGroups[key];
-        const missing = windowTabs.filter(tab =>
-          state.tabWorkspaceMap[tab.id] === workspace.id && tab.groupId !== groupId
-        ).map(tab => tab.id);
-        if (missing.length) {
-          const options = groupId == null
-            ? { createProperties: { windowId: windowTabs[0].windowId } }
-            : { groupId };
-          groupId = await chromeCall(chrome.tabs, "group", { ...options, tabIds: missing });
-          managedGroups[key] = groupId;
-        }
-        await chromeCall(chrome.tabGroups, "update", groupId, {
-          title: workspace.name,
-          color: workspace.color || "grey",
-          collapsed: workspace.id !== activeWorkspaceId && !windowTabs.some(tab => tab.active && tabIds.includes(tab.id))
-        });
-      } catch (error) {
-        console.warn("[Zentab] grouping skipped:", error.message);
+  for (const [key, { workspace, windowId, missing, collapsed }] of plans) {
+    try {
+      let groupId = managedGroups[key];
+      if (missing.length) {
+        const options = groupId == null ? { createProperties: { windowId } } : { groupId };
+        groupId = await chrome.tabs.group({ ...options, tabIds: missing });
+        managedGroups[key] = groupId;
       }
+      const before = live.get(groupId);
+      if (!missing.length && before?.title === workspace.name && before.color === workspace.color &&
+          before.collapsed === collapsed) continue;
+      await chrome.tabGroups.update(groupId, { title: workspace.name, color: workspace.color, collapsed });
+    } catch (error) {
+      console.warn("[Zentab] grouping skipped:", error.message);
     }
   }
   await chrome.storage.session.set({ managedGroups });

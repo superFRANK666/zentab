@@ -9,11 +9,19 @@ export function qsa(selector, root = document) {
 export function applyTheme(settings = {}) {
   const root = document.documentElement;
   root.dataset.theme = settings.theme || "dark";
-  root.style.setProperty("--accent", settings.accent || "#8bd3dd");
+  const accent = /^#[0-9a-f]{6}$/i.test(settings.accent) ? String(settings.accent) : "#8bd3dd";
+  if (root.style.getPropertyValue("--accent") === accent) return;
+  root.style.setProperty("--accent", accent);
+  const [r, g, b] = accent.match(/[a-f0-9]{2}/gi).map(pair => {
+    const channel = parseInt(pair, 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = r * 0.2126 + g * 0.7152 + b * 0.0722;
+  root.style.setProperty("--accent-ink", luminance > 0.179 ? "#000" : "#fff");
 }
 
 export function formatDateTime(now = new Date()) {
-  const locale = navigator.language || "zh-CN";
+  const locale = ZenLocale.dateLocale || navigator.language || "zh-CN";
   return {
     time: new Intl.DateTimeFormat(locale, {
       hour: "2-digit",
@@ -38,7 +46,7 @@ export function createToast(target = document.body) {
 
   let timer = 0;
   return (message) => {
-    toast.textContent = message;
+    toast.textContent = ZenLocale.t(message);
     toast.classList.add("is-visible");
     clearTimeout(timer);
     timer = window.setTimeout(() => {
