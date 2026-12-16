@@ -4,11 +4,11 @@
   <p><strong>用侧栏整理 Chrome 标签页，把一组资料留到下次继续读。</strong></p>
   <p>Organize Chrome tabs in a sidebar and save groups of pages to revisit later.</p>
   <p>
-    <a href="https://github.com/superFRANK666/zentab/releases/latest"><strong>最新发布版 · Latest release</strong></a>
+    <a href="https://github.com/superFRANK666/zentab/releases/download/v1.2.0/Zentab-v1.2.0.zip"><strong>下载 v1.2.0 安装包 · Download ZIP</strong></a>
     &nbsp; · &nbsp;
-    <a href="https://github.com/superFRANK666/zentab/releases/download/v1.1.0/Zentab-v1.1.0.zip">v1.1.0 ZIP</a>
+    <a href="https://github.com/superFRANK666/zentab/releases/latest">最新发布版 · Latest release</a>
     &nbsp; · &nbsp;
-    <a href="https://github.com/superFRANK666/zentab/archive/refs/heads/main.zip"><strong>体验新功能 · Try main</strong></a>
+    <a href="RELEASE_NOTES.md">更新日志 · Changelog</a>
   </p>
   <p>
     <a href="#中文安装教程">中文安装教程</a> ·
@@ -18,8 +18,8 @@
   </p>
 </div>
 
-> **v1.2.0 · main**　标签集、跨工作区移动和中英文界面已进入主分支。请下载 [main 源码包](https://github.com/superFRANK666/zentab/archive/refs/heads/main.zip) 体验。已发布的 v1.1.0 使用英文界面。<br>
-> **v1.2.0 · main** includes Collections, tab moves and a bilingual interface. Get the [main ZIP](https://github.com/superFRANK666/zentab/archive/refs/heads/main.zip) to try them. The published v1.1.0 release uses English.
+> **[Zentab v1.2.0](https://github.com/superFRANK666/zentab/releases/tag/v1.2.0)**　将网页保存为标签集，按需恢复到指定工作区。现在还可以在工作区之间拖动标签页，并在设置中选择简体中文或英文。<br>
+> Save pages to Collections and reopen selected links in a workspace. Drag tabs between workspaces and choose English or Simplified Chinese in Settings.
 
 ![Zentab 网页侧栏，显示工作区、垂直标签和专注模式按钮 · Vertical tabs and workspaces on a sample page](docs/screenshots/sidebar.png)
 
@@ -27,8 +27,8 @@
 
 Zentab 是一款受 Zen Browser 启发的扩展，适用于 **桌面版 Chrome 111 及以上版本**。工作区用来整理当前打开的标签页，标签集用来保存以后还会用到的网页。数据保存在本机，无需注册或编译。
 
-1. 下载 [main 源码包](https://github.com/superFRANK666/zentab/archive/refs/heads/main.zip) 体验 v1.2.0，或从[发布页](https://github.com/superFRANK666/zentab/releases/latest)的 **Assets** 下载 [Zentab-v1.1.0.zip](https://github.com/superFRANK666/zentab/releases/download/v1.1.0/Zentab-v1.1.0.zip)。
-2. 解压到准备长期保留的文件夹。源码包需进入 `zentab-main`，确认能直接看到 `manifest.json`、`_locales`、`assets` 和 `src`。v1.1.0 没有 `_locales`。
+1. 直接下载 [Zentab-v1.2.0.zip](https://github.com/superFRANK666/zentab/releases/download/v1.2.0/Zentab-v1.2.0.zip)，或在[最新发布页](https://github.com/superFRANK666/zentab/releases/latest)的 **Assets** 中选择文件名以 `Zentab-v` 开头的扩展安装包。
+2. 将 ZIP 解压到准备长期保留的文件夹，确认能直接看到 `manifest.json`、`_locales`、`assets` 和 `src`。
 3. 在 Chrome 地址栏输入 `chrome://extensions/`，开启右上角的**开发者模式**。
 4. 点击**加载已解压的扩展程序**，选择包含 `manifest.json` 的文件夹。
 5. 打开新标签页，看到时钟和快捷链接即表示加载成功。刷新已打开的普通网页，按 `Alt+Shift+Z` 显示或隐藏侧栏。
@@ -46,8 +46,8 @@ Zentab 是一款受 Zen Browser 启发的扩展，适用于 **桌面版 Chrome 1
 
 Zentab is a Zen Browser–inspired extension for **desktop Chrome 111 or later**. Workspaces organize open tabs. Collections save links for your next session. Data stays on your device. No account or build step is required.
 
-1. Download the [main ZIP](https://github.com/superFRANK666/zentab/archive/refs/heads/main.zip) to try v1.2.0, or get [Zentab-v1.1.0.zip](https://github.com/superFRANK666/zentab/releases/download/v1.1.0/Zentab-v1.1.0.zip) under **Assets** on the [release page](https://github.com/superFRANK666/zentab/releases/latest).
-2. Extract the ZIP to a permanent folder. For the source ZIP, open `zentab-main` and look for `manifest.json`, `_locales`, `assets` and `src` together. The v1.1.0 ZIP omits `_locales`.
+1. Download [Zentab-v1.2.0.zip](https://github.com/superFRANK666/zentab/releases/download/v1.2.0/Zentab-v1.2.0.zip) directly, or choose the ZIP starting with `Zentab-v` under **Assets** on the [latest release page](https://github.com/superFRANK666/zentab/releases/latest).
+2. Extract the ZIP to a permanent folder. Check that `manifest.json`, `_locales`, `assets` and `src` are together in that folder.
 3. Enter `chrome://extensions/` in Chrome’s address bar and enable **Developer mode**.
 4. Click **Load unpacked** and select the folder containing `manifest.json`.
 5. Open a new tab. You should see the clock and quick links. Refresh an existing web page and press `Alt+Shift+Z` to toggle the sidebar.
@@ -64,7 +64,7 @@ Zentab is a Zen Browser–inspired extension for **desktop Chrome 111 or later**
 ## Screenshots
 
 以下截图和页首侧栏均来自 Chrome 中实际运行的 v1.2.0，网页和标签为演示内容。<br>
-Captured in Chrome with v1.2.0 from the main branch, using sample pages and tabs.
+Captured in Chrome with Zentab v1.2.0, using sample pages and tabs.
 
 ### 标签集 · Collections
 

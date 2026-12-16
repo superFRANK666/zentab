@@ -1,4 +1,14 @@
-# Zentab v1.2.0 · Main branch
+# Zentab v1.2.0
+
+[下载扩展安装包 · Download Zentab-v1.2.0.zip](https://github.com/superFRANK666/zentab/releases/download/v1.2.0/Zentab-v1.2.0.zip) · [GitHub Release](https://github.com/superFRANK666/zentab/releases/tag/v1.2.0)
+
+## 更新亮点
+
+- 将当前网页、整个窗口或一个工作区的网页保存为本地标签集。可按标题和网址筛选，最多将 3 个常用标签集固定到新标签页。
+- 选择目标工作区，按需恢复网页，每次最多在后台打开 20 个。当前窗口已打开的网页会跳过，上一批跳转后的标签仍在时也不会重复打开。
+- 支持 JSON 备份和导入预览。单独导出一个标签集时，可移除网页标题、查询参数和锚点。完整备份包含明文标题和网址，分享前请核对文件内容。
+- 拖动标签页、点击 ↗ 或使用命令面板即可移动标签。界面支持简体中文和英文。工作区菜单按需加载，减少大量标签页同时打开时的渲染开销。
+- 仍支持桌面版 Chrome 111 及以上版本，无新增权限。升级时请将包括 `_locales` 在内的文件解压到原安装目录，重新加载扩展并刷新已打开的网页。
 
 ## Collections
 
