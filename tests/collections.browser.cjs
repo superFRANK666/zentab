@@ -17,10 +17,6 @@ async function session(profile, run) {
   const browser = await launch({ profile, locale: "zh-CN" });
   const { context, errors } = browser;
   try {
-    await context.route("https://*.example/**", route => {
-      const name = new URL(route.request().url()).hostname.split(".")[0];
-      return route.fulfill({ contentType: "text/html", body: "<title>" + labels[name] + "</title>Example" });
-    });
     await run(browser);
     assert.deepEqual(errors, []);
   } finally {
@@ -28,9 +24,9 @@ async function session(profile, run) {
   }
 }
 
-async function site(context, name) {
+async function site(context, origin, name) {
   const tab = await context.newPage();
-  await tab.goto("https://" + name + ".example/");
+  await tab.goto(origin + "/" + name + ".example/");
   await tab.waitForSelector("#zentab-overlay-root", { state: "attached" });
   return tab;
 }
@@ -56,7 +52,7 @@ async function expectCount(page, count) {
   await page.waitForFunction(count => document.querySelectorAll("#links li").length === count, count);
 }
 
-async function capture({ page, base, context, worker }) {
+async function capture({ page, base, context, worker }, origin) {
   await page.goto(base + options);
   await page.waitForSelector('html[lang="zh-CN"] .editor-row');
   assert.equal(await page.innerText("h1"), "Zentab 设置");
@@ -65,10 +61,10 @@ async function capture({ page, base, context, worker }) {
   assert.equal(await page.innerText("h1"), "Zentab settings");
   await page.selectOption("#themeSelect", "light");
   await page.waitForFunction(async () => (await chrome.storage.local.get()).zen_settings.theme === "light");
-  const first = await site(context, "a");
-  const duplicate = await site(context, "a");
-  const second = await site(context, "b");
-  const third = await site(context, "c");
+  const first = await site(context, origin, "a");
+  const duplicate = await site(context, origin, "a");
+  const second = await site(context, origin, "b");
+  const third = await site(context, origin, "c");
   await page.bringToFront();
   await page.goto(base + home);
   await page.waitForSelector(".recent-row:nth-child(4)");
@@ -80,12 +76,13 @@ async function capture({ page, base, context, worker }) {
   await page.locator(".recent-item").filter({ hasText: "Weekend walks" }).dragTo(page.getByRole("button", { name: "Personal", exact: true }));
   await expectWorkspace(page, third.url(), "ws-personal");
   const ids = await page.evaluate(async () => (await chrome.tabs.query({ currentWindow: true })).map(tab => tab.id));
-  const another = await worker.evaluate(async () => {
-    const w = await chrome.windows.create({ focused: false, url: "https://d.example/" });
+  const another = await worker.evaluate(async origin => {
+    const w = await chrome.windows.create({ focused: false, url: origin + "/d.example/" });
     return { id: w.id, tabId: w.tabs[0].id };
-  });
+  }, origin);
   assert.equal((await message(page, { type: "ZEN_MOVE_TAB", tabId: another.tabId, workspaceId: "ws-personal" })).ok, false);
   assert.equal((await message(page, { type: "ZEN_EDIT_COLLECTION", action: { kind: "delete" } })).ok, false);
+  await page.bringToFront();
   await page.click("#saveTabs");
   await page.waitForSelector("#capture[open]");
   assert.equal(await page.locator(".candidate").count(), 3);
@@ -110,7 +107,7 @@ async function capture({ page, base, context, worker }) {
   await page.waitForFunction(() => document.querySelector("#restoreButton").textContent === "Open 1 tab");
   await page.selectOption("#workspace", "ws-research");
   await page.click("#restoreButton");
-  await expectWorkspace(page, "https://a.example/", "ws-research");
+  await expectWorkspace(page, origin + "/a.example/", "ws-research");
   await page.waitForFunction(() => document.querySelector("#restoreButton").textContent === "All open");
   const [entry] = await readCollections(page);
   const repeat = await message(page, {
@@ -125,7 +122,11 @@ async function capture({ page, base, context, worker }) {
 
   await page.locator(".link").filter({ hasText: "Tidal pools" }).click();
   await second.waitForFunction(() => !document.hidden);
-  assert.equal(await worker.evaluate(async () => (await chrome.storage.local.get()).zen_active_workspace_id), "ws-research");
+  // Chrome activates the tab before the service worker persists the workspace.
+  await page.waitForFunction(async () => {
+    const state = await chrome.storage.local.get("zen_active_workspace_id");
+    return state.zen_active_workspace_id === "ws-research";
+  }, undefined, { polling: 50 });
   await page.bringToFront();
   await page.fill("#filter", "b.example");
   assert.equal(await page.locator("#links .match").count(), 1);
@@ -235,22 +236,25 @@ async function backup({ context, page, base }) {
   console.log("Restart, export, import preview, duplicate import, reset and responsive layout passed");
 }
 
-async function batches(browser) {
-  const site = createServer((req, res) => {
+// A browser-initiated chrome.tabs.create navigation may start before
+// Playwright can intercept it. Serve both the original and restored URLs.
+async function withLocalSite(browser, run) {
+  const server = createServer((req, res) => {
     if (req.url.startsWith("/batch/0?")) {
       res.writeHead(302, { Location: "/batch/redirected" });
       return res.end();
     }
     res.writeHead(200, { "Content-Type": "text/html" });
-    res.end("<title>Local reading</title>");
+    const name = req.url.slice(1).split(".")[0];
+    res.end("<title>" + (labels[name] || "Local reading") + "</title>Example");
   });
-  site.listen(0, "127.0.0.1");
-  await once(site, "listening");
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
   try {
-    await checkBatches(browser, "http://127.0.0.1:" + site.address().port);
+    await run(browser, "http://127.0.0.1:" + server.address().port);
   } finally {
-    site.close();
-    site.closeAllConnections();
+    server.close();
+    server.closeAllConnections();
   }
 }
 
@@ -314,9 +318,9 @@ async function checkBatches({ page, context, base }, origin) {
 async function run() {
   const profile = await mkdtemp(join(tmpdir(), "zentab-test-"));
   try {
-    await session(profile, capture);
+    await session(profile, browser => withLocalSite(browser, capture));
     await session(profile, backup);
-    await session(profile, batches);
+    await session(profile, browser => withLocalSite(browser, checkBatches));
   } finally {
     await rm(profile, { recursive: true, force: true });
   }
