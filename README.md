@@ -152,7 +152,11 @@ npx playwright install chromium
 node tests/browser.cjs
 node tests/collections.browser.cjs
 node tests/overlay.browser.cjs
+node tests/collections-scale.browser.cjs
 ```
+
+最后一项在离线和模拟 4 倍 CPU 降速下运行，以 100 个标签集、2 万条测试链接验证搜索、备份、固定上限和并发编辑。<br>
+The last check simulates a 4× CPU slowdown offline. It exercises search, backup, the pin limit and concurrent edits with 20,000 sample links across 100 collections.
 
 如需使用本机 Chrome for Testing，将 `CHROMIUM_PATH` 设为其可执行文件路径。将 `ZENTAB_DIR` 设为解压目录可测试安装包。<br>
 Set `CHROMIUM_PATH` to an existing Chrome for Testing executable or `ZENTAB_DIR` to an unpacked extension for package testing.
