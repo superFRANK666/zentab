@@ -1,21 +1,6 @@
 import { SEARCH_ENGINES } from "./constants.js";
 
-export function sendRuntimeMessage(message) {
-  return new Promise((resolve) => {
-    try {
-      chrome.runtime.sendMessage(message, (response) => {
-        const error = chrome.runtime.lastError;
-        if (error) {
-          resolve({ ok: false, error: error.message });
-          return;
-        }
-        resolve(response || { ok: false, error: "No response from Zentab." });
-      });
-    } catch (error) {
-      resolve({ ok: false, error: error.message || String(error) });
-    }
-  });
-}
+export const { sendRuntimeMessage, displayUrl } = globalThis.ZenBridge;
 
 export function isProbablyUrl(value) {
   const input = String(value || "").trim();
@@ -39,18 +24,4 @@ export function toNavigationUrl(value, engine = "google") {
   }
   const base = Object.hasOwn(SEARCH_ENGINES, engine) ? SEARCH_ENGINES[engine] : SEARCH_ENGINES.google;
   return `${base}${encodeURIComponent(input)}`;
-}
-
-export function cleanTitle(tab) {
-  if (!tab) return "Untitled";
-  return tab.title || tab.pendingUrl || tab.url || "Untitled";
-}
-
-export function displayUrl(url = "") {
-  try {
-    const parsed = new URL(url);
-    return parsed.hostname.replace(/^www\./, "");
-  } catch {
-    return url.replace(/^https?:\/\//, "").split("/")[0] || "New tab";
-  }
 }

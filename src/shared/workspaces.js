@@ -18,10 +18,6 @@ export function getNextWorkspaceId(workspaces, activeWorkspaceId, direction = 1)
   return workspaces[nextIndex].id;
 }
 
-export function workspaceById(workspaces, id) {
-  return workspaces.find((workspace) => workspace.id === id) || workspaces[0];
-}
-
 export function removeWorkspace(workspaces, workspaceId, fallbackId) {
   const targetIndex = workspaces.findIndex((workspace) => workspace.id === workspaceId);
   if (targetIndex < 0 || workspaces.length <= 1) {

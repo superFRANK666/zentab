@@ -12,11 +12,28 @@ import {
 import { getZenState, saveWorkspaceState, storageGet, storageSet } from "../shared/storage.js";
 import { hydrateWorkspaceTabs } from "../shared/workspaces.js";
 
-export async function openCollections(sender, captureCurrent) {
+export async function openCollections(sender, captureCurrent, { route = "", reuseOnly = false } = {}) {
   if (!sender.tab || sender.tab.incognito) throw new Error("Collections require a regular window.");
+  const windowId = sender.tab.windowId;
   const url = new URL(chrome.runtime.getURL(COLLECTIONS_PATH));
+  // Capture always has its own draft and source tab. Browse may reuse an
+  // existing view, without replacing an open editor or another window.
+  if (!captureCurrent && route !== "save") {
+    const tabs = await chrome.tabs.query({ windowId });
+    for (const tab of tabs) {
+      if (tab.incognito || (tab.pendingUrl || tab.url)?.split("#")[0] !== url.href) continue;
+      if (route) {
+        const ready = await chrome.runtime.sendMessage({
+          type: MESSAGE_TYPES.showCollection, targetTabId: tab.id, route
+        }).catch(() => false);
+        if (!ready) continue;
+      }
+      return tab.id;
+    }
+  }
+  if (reuseOnly) return;
   if (captureCurrent) url.hash = "tab=" + sender.tab.id;
-  await chrome.tabs.create({ windowId: sender.tab.windowId, url: url.href });
+  await chrome.tabs.create({ windowId, url: url.href });
 }
 
 // Only the extension's dedicated library page can write or restore saved URLs.

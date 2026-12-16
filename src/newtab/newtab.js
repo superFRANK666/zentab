@@ -1,3 +1,4 @@
+import { webUrl } from "../shared/collections.js";
 import { MESSAGE_TYPES, NEWTAB_COLLECTION_SLOTS, STORAGE_KEYS } from "../shared/constants.js";
 import { displayUrl, sendRuntimeMessage, toNavigationUrl } from "../shared/tabs.js";
 import { applyTheme, createToast, formatDateTime, qs } from "../shared/ui.js";
@@ -74,9 +75,15 @@ function bindEvents() {
   });
 
   elements.settingsButton.addEventListener("click", openOptions);
-  elements.editShortcutsButton.addEventListener("click", openOptions);
+  elements.editShortcutsButton.addEventListener("click", () => openOptions("shortcuts"));
+  elements.savedBlock.addEventListener("click", event => {
+    const link = event.target.closest("a");
+    if (!link || link.hash === "#save" || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    openLibrary(link.hash.slice(1));
+  });
   elements.paletteButton.addEventListener("click", palette.open);
-  elements.createWorkspaceButton.addEventListener("click", createWorkspaceFromPrompt);
+  elements.createWorkspaceButton.addEventListener("click", () => zenCreateWorkspace(request, refresh));
 
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
@@ -115,9 +122,18 @@ async function loadCollections() {
   }
 }
 
+function updateLibraryActions() {
+  if (privateWindow) return;
+  const eligible = state.tabs.some(tab => webUrl(tab.pendingUrl || tab.url));
+  qs("#saveTabs").hidden = !eligible;
+  qs("#allCollections").hidden = !state.collections.length && eligible;
+  qs("#allCollections").textContent = t(state.collections.length ? "View all" : "Open collections");
+}
+
 function renderCollections() {
   if (privateWindow) return;
   elements.savedBlock.hidden = false;
+  updateLibraryActions();
   elements.collectionHint.hidden = state.collections.length > 0;
   elements.collectionList.replaceChildren();
   for (const entry of state.collections.slice(0, NEWTAB_COLLECTION_SLOTS)) {
@@ -138,7 +154,7 @@ function renderCollections() {
 async function refresh() {
   if (actions.deferRefresh()) return;
   const current = ++revision;
-  const response = await sendRuntimeMessage({ type: MSG.getBootstrap });
+  const response = await sendRuntimeMessage({ type: MSG.getBootstrap, includeRecent: true });
   if (current !== revision || actions.deferRefresh()) return;
   if (!response.ok) {
     toast(response.error || "Unable to load Zentab state.");
@@ -153,6 +169,7 @@ async function refresh() {
   state.workspaces = response.workspaces || [];
   state.activeWorkspaceId = response.activeWorkspaceId;
   state.tabs = response.tabs || [];
+  state.pageCount = response.pageCount;
   state.recentTabs = response.recentTabs || [];
 
   applyTheme(state.settings);
@@ -162,6 +179,7 @@ async function refresh() {
   }
   if (workspacesChanged) renderWorkspaces();
   if (shortcutsChanged) renderShortcuts();
+  updateLibraryActions();
   renderRecentTabs();
   buildCommands();
   palette.render();
@@ -219,9 +237,10 @@ function renderShortcuts() {
 function renderRecentTabs() {
   const tabs = state.recentTabs;
   elements.recentList.replaceChildren();
-  elements.tabCountLabel.textContent = t("{count} open", { count: state.tabs.length });
+  elements.tabCountLabel.textContent = tabs.length
+    ? t("Window · {shown}/{total}", { shown: tabs.length, total: state.pageCount }) : "";
 
-  for (const tab of tabs.slice(0, 8)) {
+  for (const tab of tabs) {
     const button = document.createElement("button");
     button.className = "recent-item";
     button.type = "button";
@@ -254,60 +273,24 @@ function renderRecentTabs() {
   }
 }
 
+async function openLibrary(route = "") {
+  if (route === "save") return location.assign(collectionsPath + "#save");
+  const result = await request({ type: MSG.openCollections, route, reuseOnly: true });
+  if (result.ok && !result.reused) location.assign(collectionsPath + (route ? "#" + route : ""));
+}
+
 function buildCommands() {
-  const collectionCommands = privateWindow ? [] : [
-    {
-      title: t("Save tabs…"),
-      subtitle: t("Choose pages from this window"),
-      keywords: "collection save 保存 标签集",
-      run: () => location.assign(collectionsPath + "#save")
-    },
-    {
-      title: t("Open collections"),
-      subtitle: t("Browse saved pages"),
-      keywords: "collection library 标签集",
-      run: () => location.assign(collectionsPath)
-    },
-    ...state.collections.map(entry => ({
-      title: entry.name,
+  state.commands = zenCommands({
+    state, actions, request,
+    browse: privateWindow ? null : () => openLibrary(),
+    save: qs("#saveTabs").hidden ? null : () => openLibrary("save"),
+    extra: state.collections.map(entry => ({
+      title: entry.name, searchOnly: true,
       subtitle: t("Collections") + " · " + t(entry.count === 1 ? "1 page" : "{count} pages", entry),
       keywords: "collection 标签集",
-      run: () => location.assign(collectionsPath + "#" + entry.id)
+      run: () => openLibrary(entry.id)
     }))
-  ];
-  state.commands = [
-    {
-      id: "new-tab",
-      title: t("New tab"),
-      subtitle: t("Open a new Zentab page"),
-      keywords: "tab create",
-      run: () => request({ type: MSG.newTab })
-    },
-    {
-      id: "close-tab",
-      title: t("Close current tab"),
-      subtitle: t("Close this Zentab tab"),
-      keywords: "tab close",
-      run: () => request({ type: MSG.closeCurrentTab })
-    },
-    {
-      id: "copy-url",
-      title: t("Copy current URL"),
-      subtitle: t("Copy the active tab address"),
-      keywords: "clipboard url",
-      run: copyCurrentUrl
-    },
-    {
-      id: "settings",
-      title: t("Open settings"),
-      subtitle: t("Theme, shortcuts, workspaces"),
-      keywords: "options preferences",
-      run: openOptions
-    },
-    ...collectionCommands,
-    ...actions.commands(),
-    ...zenTabCommands(state.tabs, tabId => request({ type: MSG.activateTab, tabId }))
-  ];
+  });
 }
 
 async function openInput(value) {
@@ -316,20 +299,6 @@ async function openInput(value) {
   await request({ type: MSG.openUrl, url });
 }
 
-async function openOptions() {
-  await request({ type: MSG.openOptions });
-}
-
-async function createWorkspaceFromPrompt() {
-  const name = window.prompt(t("Workspace name"), t("New Workspace"))?.trim();
-  if (!name) return;
-  await request({ type: MSG.workspaceCreate, name });
-  await refresh();
-}
-
-async function copyCurrentUrl() {
-  const response = await request({ type: MSG.getCurrentTab });
-  const url = response.tab?.url || location.href;
-  await navigator.clipboard.writeText(url);
-  toast("URL copied.");
+async function openOptions(section) {
+  await request({ type: MSG.openOptions, shortcuts: section === "shortcuts" });
 }

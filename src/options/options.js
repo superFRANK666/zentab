@@ -21,8 +21,9 @@ async function init() {
   applyLanguage("auto");
   bindElements();
   toast = createToast(document.body);
-  bindEvents();
+  bindEvents((await chrome.tabs.getCurrent()).id);
   await refresh();
+  if (location.hash === "#shortcuts") focusShortcuts();
 }
 
 function bindElements() {
@@ -48,7 +49,13 @@ function bindElements() {
   }
 }
 
-function bindEvents() {
+function focusShortcuts() {
+  history.replaceState(null, "", "#shortcuts");
+  qs("#shortcuts").scrollIntoView({ behavior: "instant" });
+  elements.shortcutTitleInput.focus({ preventScroll: true });
+}
+
+function bindEvents(tabId) {
   elements.openNewTabButton.addEventListener("click", async () => {
     const result = await sendRuntimeMessage({ type: MSG.newTab });
     if (!result.ok) toast(result.error);
@@ -66,6 +73,7 @@ function bindEvents() {
   elements.resetButton.addEventListener("click", resetAll);
 
   chrome.runtime.onMessage.addListener((message) => {
+    if (message?.type === MSG.openOptions && message.targetTabId === tabId && message.shortcuts) focusShortcuts();
     if ([MSG.stateChanged, MSG.settingsChanged].includes(message?.type)) {
       refresh();
     }
@@ -189,14 +197,12 @@ function renderWorkspaces() {
     const actions = document.createElement("div");
     actions.className = "row-actions";
 
-    const switchButton = document.createElement("button");
-    switchButton.type = "button";
-    switchButton.textContent = workspace.id === state.activeWorkspaceId ? t("On") : t("Go");
-    switchButton.addEventListener("click", async () => {
-      const result = await sendRuntimeMessage({ type: MSG.workspaceSwitch, workspaceId: workspace.id });
-      if (!result.ok) return toast(result.error);
-      await refresh();
-    });
+    if (workspace.id === state.activeWorkspaceId) {
+      const current = document.createElement("span");
+      current.className = "current-label";
+      current.textContent = t("Current");
+      actions.append(current);
+    }
 
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
@@ -210,7 +216,7 @@ function renderWorkspaces() {
       await refresh();
     });
 
-    actions.append(switchButton, deleteButton);
+    actions.append(deleteButton);
     row.append(nameInput, colorSelect, actions);
     elements.workspaceEditorList.append(row);
   }
@@ -228,6 +234,8 @@ async function addWorkspace() {
   toast("Workspace created.");
   await refresh();
 }
+
+const drafts = new Map();
 
 function renderShortcuts() {
   elements.shortcutEditorList.replaceChildren();
@@ -249,21 +257,40 @@ function renderShortcuts() {
     const actions = document.createElement("div");
     actions.className = "row-actions";
 
+    const draft = drafts.get(shortcut.id);
+    if (draft) {
+      titleInput.value = draft.title;
+      urlInput.value = draft.url;
+    }
     const saveButton = document.createElement("button");
     saveButton.type = "button";
-    saveButton.textContent = t("Save");
+    function markChanges() {
+      const dirty = titleInput.value !== shortcut.title || urlInput.value !== shortcut.url;
+      if (dirty) drafts.set(shortcut.id, {
+        title: titleInput.value, url: urlInput.value, original: draft?.original || shortcut
+      });
+      else drafts.delete(shortcut.id);
+      saveButton.disabled = !dirty;
+      saveButton.textContent = t(dirty ? "Save changes" : "Saved");
+    }
+    row.oninput = markChanges;
+    markChanges();
     saveButton.addEventListener("click", async () => {
+      const original = drafts.get(shortcut.id)?.original;
+      if (original && (original.title !== shortcut.title || original.url !== shortcut.url)) {
+        return toast("Quick links changed in another window. Reload before saving.");
+      }
       if (!validAddress(urlInput.value)) return toast("Enter a valid address.");
       await saveShortcuts(shortcuts.map(item => item.id === shortcut.id ? {
         ...item, title: titleInput.value.trim() || t("Link"), url: toNavigationUrl(urlInput.value)
-      } : item));
+      } : item), shortcut.id);
     });
 
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
     deleteButton.textContent = t("Delete");
     deleteButton.addEventListener("click", async () => {
-      await saveShortcuts(shortcuts.filter((item) => item.id !== shortcut.id));
+      await saveShortcuts(shortcuts.filter((item) => item.id !== shortcut.id), shortcut.id);
     });
 
     actions.append(saveButton, deleteButton);
@@ -304,7 +331,7 @@ async function addShortcut() {
   elements.shortcutUrlInput.value = "";
 }
 
-async function saveShortcuts(shortcuts) {
+async function saveShortcuts(shortcuts, editedId) {
   const response = await sendRuntimeMessage({
     type: MSG.updateSettings,
     previousShortcuts: state.settings.shortcuts,
@@ -315,6 +342,7 @@ async function saveShortcuts(shortcuts) {
     return;
   }
   state.settings = response.settings;
+  drafts.delete(editedId);
   toast("Quick links saved.");
   renderShortcuts();
   return true;
@@ -329,6 +357,8 @@ async function resetAll() {
     toast(response.error || "Reset failed.");
     return;
   }
+  drafts.clear();
+  renderShortcuts();
   toast("Reset complete.");
   await refresh();
 }

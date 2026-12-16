@@ -83,6 +83,7 @@ async function capture({ page, base, context, worker }, origin) {
   assert.equal((await message(page, { type: "ZEN_MOVE_TAB", tabId: another.tabId, workspaceId: "ws-personal" })).ok, false);
   assert.equal((await message(page, { type: "ZEN_EDIT_COLLECTION", action: { kind: "delete" } })).ok, false);
   await page.bringToFront();
+  await page.waitForFunction(() => !document.hidden && document.hasFocus());
   await page.click("#saveTabs");
   await page.waitForSelector("#capture[open]");
   assert.equal(await page.locator(".candidate").count(), 3);
@@ -133,11 +134,13 @@ async function capture({ page, base, context, worker }, origin) {
   await page.fill("#filter", "no match here");
   await page.click("#clearFilter");
   assert.equal(await page.innerText("#name"), title);
+  await page.click("#more summary");
   await page.click("#renameButton");
 
   // A stale rename must not overwrite an edit in another view.
   const peer = await context.newPage();
   await peer.goto(base + library);
+  await peer.click("#more summary");
   await peer.click("#renameButton");
   await peer.fill("#renameInput", "From another tab");
   await peer.click("#confirmAction");
@@ -151,6 +154,7 @@ async function capture({ page, base, context, worker }, origin) {
   assert.equal((await readCollections(page))[0].name, "From another tab");
   await peer.close();
 
+  await page.click("#more summary");
   await page.click("#renameButton");
   await page.fill("#renameInput", title);
   await page.click("#confirmAction");
@@ -194,9 +198,11 @@ async function backup({ context, page, base }) {
   const backup = JSON.parse(data);
   assert.equal(backup.collections.length, 1);
   assert.ok(!data.includes(original[0].id));
+  await page.click("#more summary");
   await page.click("#deleteButton");
   await page.keyboard.press("Escape");
   assert.deepEqual(await readCollections(page), original);
+  await page.click("#more summary");
   await page.click("#deleteButton");
   await page.click("#confirmAction");
   await page.waitForSelector("#empty");
@@ -260,7 +266,7 @@ async function withLocalSite(browser, run) {
 
 async function checkBatches({ page, context, base }, origin) {
   await page.goto(base + library);
-  await page.waitForSelector("#saveButton:enabled");
+  await page.waitForSelector("#importButton:enabled");
   const links = Array.from({ length: 23 }, (_, i) => ({
     title: "Read " + i, url: origin + "/batch/" + i + "?from=demo#reading"
   }));
@@ -270,6 +276,7 @@ async function checkBatches({ page, context, base }, origin) {
   await page.setInputFiles("#importFile", { name: "library.json", mimeType: "application/json", buffer: Buffer.from(file) });
   await page.click("#confirmAction");
   await expectCount(page, 23);
+  await page.click("#more summary");
   await page.click("#exportCurrent");
   await page.check("#compactExport");
   const preview = await page.locator("#preview li").allTextContents();
@@ -277,6 +284,7 @@ async function checkBatches({ page, context, base }, origin) {
   const [compact] = await Promise.all([page.waitForEvent("download"), page.click("#confirmAction")]);
   const fileCopy = JSON.parse(await readFile(await compact.path(), "utf8"));
   assert.deepEqual(fileCopy.collections[0].links, preview.map(url => ({ title: "127.0.0.1", url })));
+  await page.click("#more summary");
   await page.click("#exportCurrent");
   assert.equal(await page.isChecked("#compactExport"), false);
   const [download] = await Promise.all([page.waitForEvent("download"), page.click("#confirmAction")]);

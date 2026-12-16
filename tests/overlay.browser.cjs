@@ -38,10 +38,16 @@ async function prepareCommand(page, query) {
     const input = nodes.find(node => node.role?.value === "combobox" && node.name?.value === "Search commands and open tabs");
     assert.ok(input?.properties.some(prop => prop.name === "focused" && prop.value.value), "Palette must have focus");
     await page.keyboard.type(query);
-    const results = await client.send("Accessibility.getFullAXTree");
-    const match = results.nodes.find(node => node.role?.value === "option" &&
-      node.properties.some(prop => prop.name === "selected" && prop.value.value));
-    assert.ok(match?.name.value.toLowerCase().includes(query.toLowerCase()), "Command must be selected before Enter");
+    // A freshly activated page may still be receiving its tab list.
+    const deadline = Date.now() + 5000;
+    do {
+      const results = await client.send("Accessibility.getFullAXTree");
+      const match = results.nodes.find(node => node.role?.value === "option" &&
+        node.properties.some(prop => prop.name === "selected" && prop.value.value));
+      if (match?.name.value.toLowerCase().includes(query.toLowerCase())) return;
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+    } while (Date.now() < deadline);
+    assert.fail("Command was not selected: " + query);
   } finally {
     await client.detach();
   }
@@ -93,6 +99,12 @@ async function overlay() {
     assert.equal(await library.locator("#links .link").count(), 1);
     assert.match(await library.innerText("#links"), /second\.example/);
 
+    await page.bringToFront();
+    await prepareCommand(page, "switch to collections");
+    const before = context.pages().length;
+    await page.keyboard.press("Enter");
+    await library.waitForFunction(() => !document.hidden);
+    assert.equal(context.pages().length, before);
     await page.bringToFront();
     await prepareCommand(page, "move current tab to Research");
     await page.keyboard.press("Enter");

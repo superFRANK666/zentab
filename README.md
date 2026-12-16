@@ -21,6 +21,9 @@
 > **[Zentab v1.2.0](https://github.com/superFRANK666/zentab/releases/tag/v1.2.0)**　将网页保存为标签集，按需恢复到指定工作区。现在还可以在工作区之间拖动标签页，并在设置中选择简体中文或英文。<br>
 > Save pages to Collections and reopen selected links in a workspace. Drag tabs between workspaces and choose English or Simplified Chinese in Settings.
 
+**主分支 v1.3.0 · Main branch**　新标签页的「编辑」直达快捷链接。命令面板先显示最近网页，输入名称后可查找标签集。标签集的「更多」包含重命名、整集导出和删除。筛选影响批量打开的范围，整集导出仍包含所有网页。<br>
+**Edit** jumps to Quick links. The palette starts with recent sites and searches saved collections as you type on the new tab page. **More** groups rename, export and delete. Filtering narrows batch opening. Exporting a collection includes all its pages.
+
 ![Zentab 网页侧栏，显示工作区、垂直标签和专注模式按钮 · Vertical tabs and workspaces on a sample page](docs/screenshots/sidebar.png)
 
 ## 中文安装教程
@@ -152,6 +155,7 @@ npx playwright install chromium
 node tests/browser.cjs
 node tests/collections.browser.cjs
 node tests/overlay.browser.cjs
+node tests/navigation.browser.cjs
 node tests/collections-scale.browser.cjs
 ```
 
@@ -165,5 +169,5 @@ Set `CHROMIUM_PATH` to an existing Chrome for Testing executable or `ZENTAB_DIR`
 Package the committed extension files from the repository root.
 
 ```sh
-git archive --format=zip --output=Zentab-v1.2.0.zip HEAD manifest.json _locales assets src
+git archive --format=zip --output=Zentab-v1.3.0.zip HEAD manifest.json _locales assets src
 ```

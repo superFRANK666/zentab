@@ -113,12 +113,12 @@ async function handleCommand(command) {
 async function handleMessage(message, sender) {
   switch (message.type) {
     case MSG.getBootstrap:
-      return ok(await getBootstrap(sender));
-    case MSG.getTabs:
-      return ok({ tabs: await getTabsForSender(sender) });
-    case MSG.openCollections:
-      await openCollections(sender, message.captureCurrent);
-      return ok();
+      return ok(await getBootstrap(sender, message.includeRecent));
+    case MSG.openCollections: {
+      const id = await openCollections(sender, message.captureCurrent, message);
+      if (id != null) await activateWorkspaceTab(id);
+      return ok({ reused: id != null });
+    }
     case MSG.editCollection:
     case MSG.importCollections:
       return ok(await changeLibrary(message, sender));
@@ -148,10 +148,18 @@ async function handleMessage(message, sender) {
       await openUrl(message.url, sender);
       return ok();
     case MSG.openOptions:
-      await chromeCall(chrome.runtime, "openOptionsPage");
+      if (message.shortcuts && sender.tab) {
+        const url = chrome.runtime.getURL("src/options/options.html");
+        const tabs = await tabsQuery({ windowId: sender.tab.windowId });
+        const existing = tabs.find(tab => tab.url?.split("#")[0] === url);
+        if (existing) {
+          await activateWorkspaceTab(existing.id);
+          await chrome.runtime.sendMessage({ type: MSG.openOptions, targetTabId: existing.id, shortcuts: true }).catch(() => {});
+        } else {
+          await chrome.tabs.create({ windowId: sender.tab.windowId, url: url + "#shortcuts" });
+        }
+      } else await chromeCall(chrome.runtime, "openOptionsPage");
       return ok();
-    case MSG.getCurrentTab:
-      return ok({ tab: await getActiveTab(sender.tab?.windowId) });
     case MSG.updateSettings:
       return ok({ settings: await updateSettingsAndNotify(message.settings || {}, message.previousShortcuts) });
     case MSG.resetAll:
@@ -214,21 +222,20 @@ async function getTabsForSender(sender) {
     .map(tab => ({ ...serializeTab(tab), manualGroup: tab.groupId >= 0 && !owned.has(tab.groupId) }));
 }
 
-async function getBootstrap(sender) {
+async function getBootstrap(sender, includeRecent) {
   const state = await getZenState();
   const tabs = await getTabsForSender(sender);
   const validIds = tabs.map((tab) => tab.id);
   const workspaces = hydrateWorkspaceTabs(state.workspaces, state.tabWorkspaceMap, validIds);
-  const recentTabs = tabs
-    .filter((tab) => tab.url && /^https?:/i.test(tab.url))
-    .sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0))
-    .slice(0, 8);
+  const pages = includeRecent ? tabs.filter(tab => /^https?:/i.test(tab.url)) : [];
+  const recentTabs = pages.sort((a, b) => b.lastAccessed - a.lastAccessed).slice(0, 8);
 
   return {
     settings: state.settings,
     workspaces,
     activeWorkspaceId: state.activeWorkspaceId,
     tabs,
+    pageCount: pages.length,
     recentTabs
   };
 }

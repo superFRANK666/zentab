@@ -492,3 +492,6 @@
 .zen-tab-row:not(:hover, :focus-within) .zen-move { opacity: .64; }
 .zen-sidebar .zen-workspace-item.is-drop-target { background: color-mix(in srgb, var(--accent), transparent 68%); }
 .zen-sidebar-footer:has(#collectionsButton[hidden]) { grid-template-columns: 1fr 1fr; }
+
+.zen-sidebar .zen-brand { font-size: 22px; line-height: 1; }
+.zen-sidebar .zen-mini-button { font-size: 16px; line-height: 1; }

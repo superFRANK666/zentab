@@ -539,3 +539,32 @@ button {
 .collection-link span { margin-left: auto; flex-shrink: 0; color: var(--muted); }
 .save-tabs-link { width: fit-content; font-weight: 600; }
 .save-tabs-link span:first-child { font-size: 16px; }
+
+.saved-block .section-heading { flex-wrap: wrap; gap: 6px; }
+.saved-block h2 { margin-right: auto; }
+.saved-block .save-tabs-link { padding: 6px; font-size: 13px; gap: 4px; }
+#saveTabs[hidden], #allCollections[hidden] { display: none; }
+.section-heading { flex-wrap: wrap; }
+@media (max-height: 820px) and (min-width: 761px) {
+  .stage { padding-block: 28px; }
+  .time-line { font-size: clamp(56px, 11vh, 90px); }
+  #workspaceSummary { margin-top: 12px; }
+  .search-panel { margin: 14px 0 20px; }
+  .shortcut { min-height: 60px; padding: 10px; }
+  .saved-block { margin-top: 14px; padding-top: 10px; }
+}
+
+@media (max-width: 520px) {
+  .stage { padding: 18px 12px 94px; }
+  .topbar { gap: 12px; }
+  .time-line { font-size: 48px; }
+  .topbar-actions { gap: 6px; }
+  .ghost-button { max-width: 124px; padding: 0 8px; font-size: 13px; }
+  .surface-block { padding: 14px; }
+  .shortcut-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .shortcut { min-width: 0; min-height: 60px; padding: 10px; }
+  .search-panel { margin: 14px 0 18px; }
+  #workspaceSummary { margin-top: 12px; }
+  .saved-block { margin-top: 12px; padding-top: 10px; }
+  .saved-block .section-heading { gap: 4px; }
+}

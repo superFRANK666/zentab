@@ -8,7 +8,7 @@ async function stress() {
   try {
     context.setDefaultTimeout(35000);
     await page.goto(base + "src/collections/collections.html");
-    await page.waitForSelector("#saveButton:enabled");
+    await page.waitForSelector("#importButton:enabled");
     await context.setOffline(true);
     const client = await context.newCDPSession(page);
     await client.send("Emulation.setCPUThrottlingRate", { rate: 4 });

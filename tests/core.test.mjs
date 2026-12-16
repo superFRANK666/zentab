@@ -53,3 +53,11 @@ test("storage failures surface and stale quick links cannot overwrite newer data
     delete globalThis.chrome;
   }
 });
+
+test("fresh defaults omit Google Search but upgrades preserve all saved links", () => {
+  const defaults = normalizeSettings().shortcuts;
+  assert.ok(!defaults.some(item => item.id === "search"));
+  const shortcuts = [...defaults, { id: "search", title: "Search", url: "https://www.google.com" }];
+  assert.deepEqual(normalizeSettings({ shortcuts }).shortcuts, shortcuts);
+  assert.deepEqual(normalizeSettings({ shortcuts: [] }).shortcuts, []);
+});

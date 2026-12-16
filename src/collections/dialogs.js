@@ -124,6 +124,9 @@ export function captureDialog({ entries, tabs, workspaces, targetId, tabId, save
   }
 
   function updateDestination() {
+    const entry = entries.find(item => item.id === destination.value);
+    qs("#captureTitle").textContent = entry ? t("Add to “{name}”", entry) : t("New collection");
+    action.textContent = t(entry ? "Add pages" : "Create collection");
     name.disabled = Boolean(destination.value);
     qs("#nameField").hidden = name.disabled;
   }

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Zentab - Zen Experience Layer",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "minimum_chrome_version": "111",
   "default_locale": "en",
   "description": "__MSG_extensionDescription__",
@@ -45,6 +45,7 @@
       ],
       "js": [
         "src/shared/locale.js",
+        "src/shared/bridge.js",
         "src/shared/palette.js",
         "src/shared/tab-actions.js",
         "src/content/content-script.js"

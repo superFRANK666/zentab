@@ -6,7 +6,7 @@ async function smoke() {
   const { context, worker, base, page, errors } = await launch();
   try {
     await page.goto("chrome://newtab/");
-    await page.waitForSelector("#saveTabs");
+    await page.waitForSelector("#allCollections");
     assert.equal(await page.evaluate(() => chrome.runtime.getManifest().version), require("../manifest.json").version);
     assert.ok((await worker.evaluate(() => chrome.commands.getAll())).every(command => !command.description.includes("__MSG_")));
     await page.waitForSelector(".workspace-dot");
@@ -47,7 +47,7 @@ async function smoke() {
     await page.fill("#shortcutTitleInput", "Offline");
     await page.fill("#shortcutUrlInput", "localhost:3000");
     await page.click("#addShortcutButton");
-    await page.waitForFunction(async () => (await chrome.storage.local.get()).zen_settings.shortcuts.length === 7);
+    await page.waitForFunction(async () => (await chrome.storage.local.get()).zen_settings.shortcuts.length === 6);
     for (const width of [320, 390, 768, 900, 1024, 1280]) {
       await page.setViewportSize({ width, height: 720 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);

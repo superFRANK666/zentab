@@ -31,9 +31,9 @@ init().catch(report);
 
 async function init() {
   if (chrome.extension.inIncognitoContext) throw new Error("Collections require a regular window.");
-  await Promise.all([loadLibrary(), refreshTabs()]);
+  const [tab] = await Promise.all([chrome.tabs.getCurrent(), loadLibrary(), refreshTabs()]);
+  bind(tab.id);
   render();
-  bind();
   qs("#saveButton").disabled = false;
   qs("#importButton").disabled = false;
   if (route === "save" || /^tab=\d+$/.test(route)) {
@@ -83,10 +83,21 @@ async function refreshTabs() {
   else updateStatus();
 }
 
-function bind() {
+function bind(tabId) {
   const update = () => refreshTabs().catch(report);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) update(); });
-  chrome.runtime.onMessage.addListener(message => {
+  chrome.runtime.onMessage.addListener((message, sender, reply) => {
+    if (message?.type === MSG.showCollection && message.targetTabId === tabId) {
+      if (busy || document.querySelector("dialog[open]") || !entries.some(entry => entry.id === message.route)) {
+        reply(false);
+        return;
+      }
+      filter.value = "";
+      activeId = message.route;
+      render();
+      qs("#name").scrollIntoView({ block: "nearest" });
+      reply(true);
+    }
     if (!document.hidden && [MSG.tabsChanged, MSG.stateChanged, MSG.settingsChanged].includes(message?.type)) update();
   });
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -109,6 +120,23 @@ function bind() {
     render();
     filter.focus();
   };
+  const more = qs("#more");
+  function closeMore() {
+    more.open = false;
+    more.querySelector("summary").focus();
+  }
+  more.querySelector(".more-actions").addEventListener("click", event => {
+    if (event.target.closest("button")) closeMore();
+  }, true);
+  more.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeMore();
+  });
+  document.addEventListener("click", event => {
+    if (!more.contains(event.target)) more.open = false;
+  });
+  more.addEventListener("focusout", event => {
+    if (event.relatedTarget && !more.contains(event.relatedTarget)) more.open = false;
+  });
   qs("#saveButton").onclick = qs("#firstButton").onclick = () => saveTabs();
   qs("#addButton").onclick = () => saveTabs(activeId);
   pinButton.onclick = async () => {
@@ -172,7 +200,9 @@ function render() {
   qs("#empty").hidden = Boolean(entries.length);
   qs("#noMatch").hidden = Boolean(current);
   qs("#detail").hidden = !current;
-  qs("#exportButton").disabled = !entries.length;
+  qs("#exportButton").hidden = !entries.length;
+  qs("#saveButton").hidden = !entries.length;
+  qs("#more").open = false;
   qs("#collectionCount").textContent = String(filtered.length);
   const list = qs("#collections");
   const rows = document.createDocumentFragment();
@@ -194,6 +224,7 @@ function render() {
   }
   list.replaceChildren(rows);
   if (!current) {
+    if (!entries.length) updateStatus();
     if (!entries.length && location.hash) history.replaceState(null, "", location.pathname);
     return;
   }
@@ -214,6 +245,9 @@ function render() {
   visibleLinks = current.name.toLowerCase().includes(query)
     ? current.links
     : current.links.filter(link => matches(link, query));
+  if (query) qs("#meta").textContent = t("Showing {shown} of {total} pages", {
+    shown: visibleLinks.length, total: current.links.length
+  });
   links.replaceChildren(...visibleLinks.map(link => linkRow(link, current, query)));
   links.scrollTop = 0;
   updateStatus();
@@ -260,6 +294,12 @@ function linkRow(link, entry, query) {
 }
 
 function updateStatus() {
+  if (!entries.length) {
+    const eligible = state.tabs.some(tab => !tab.incognito && webUrl(tab.pendingUrl || tab.url));
+    qs("#firstButton").hidden = !eligible;
+    qs("#noPages").hidden = eligible;
+    return;
+  }
   const current = selected();
   if (!current || qs("#detail").hidden) return;
   const open = new Set(state.tabs.map(tab => webUrl(tab.pendingUrl || tab.url)));

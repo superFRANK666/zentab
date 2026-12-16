@@ -1,3 +1,19 @@
+# Zentab v1.3.0 · Simplify
+
+- 缩小矮窗口中的时钟，将保存入口移至标签集标题旁。最近网页按本窗口的普通网页计数。新版默认快捷链接移除 Google Search，升级保留已有链接。
+- 快捷链接「编辑」直接定位设置编辑区。设置分为常规、外观、工作区、快捷链接、数据与重置。逐行保存时保留其他行的草稿。
+- 查看标签集时优先复用当前窗口的管理页。保存网页时保留来源和已有草稿。筛选结果显示数量，整集操作归入「更多」。
+- 命令面板优先显示最近网页，在新标签页输入关键词可查找标签集。网页侧栏区分创建工作区、新建标签页与页面专注模式。
+- 未增加权限。原有标签集和备份格式保持兼容。
+
+## Changes
+
+- Short windows use a compact clock. Save tabs sits next to Collections. Recent counts reflect web pages in the current window. Existing shortcuts survive the change to fresh defaults.
+- Edit jumps to Quick links. Five settings sections separate browsing preferences, appearance, workspace management, links and reset. Saving one row preserves other drafts.
+- Browsing collections reuses an available view in the same window. Capture preserves the source tab and existing drafts. Filter counts and the More menu clarify which actions affect the entire collection.
+- Recent sites lead the palette. Type on the new tab page to find collections. Sidebar controls distinguish creating a workspace, opening a tab and toggling focus mode.
+- Permissions and backup format are unchanged.
+
 # Zentab v1.2.0
 
 [下载扩展安装包 · Download Zentab-v1.2.0.zip](https://github.com/superFRANK666/zentab/releases/download/v1.2.0/Zentab-v1.2.0.zip) · [GitHub Release](https://github.com/superFRANK666/zentab/releases/tag/v1.2.0)

@@ -17,10 +17,11 @@
           </div>
         </div>
         <nav>
+          <a href="#general">General</a>
           <a href="#appearance">Appearance</a>
           <a href="#workspaces">Workspaces</a>
           <a href="#shortcuts">Shortcuts</a>
-          <a href="#reset">Reset</a>
+          <a href="#reset">Data &amp; reset</a>
         </nav>
       </aside>
 
@@ -30,13 +31,13 @@
             <p>Local MV3 extension</p>
             <h1>Zentab settings</h1>
           </div>
-          <button class="primary-button" id="openNewTabButton" type="button">Open Zentab</button>
+          <button class="primary-button" id="openNewTabButton" type="button">Open new tab</button>
         </header>
 
-        <section class="settings-section" id="appearance">
+        <section class="settings-section" id="general">
           <div class="section-copy">
-            <h2>Appearance</h2>
-            <p>Choose the quiet defaults used by the new tab page and page overlay.</p>
+            <h2>General</h2>
+            <p>Browsing preferences are saved automatically.</p>
           </div>
           <div class="control-stack">
             <label class="field">
@@ -46,18 +47,6 @@
                 <option value="en">English</option>
                 <option value="zh-CN">简体中文</option>
               </select>
-            </label>
-            <label class="field">
-              <span>Theme</span>
-              <select id="themeSelect">
-                <option value="dark">Dark</option>
-                <option value="light">Light</option>
-                <option value="system">Follow system</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>Accent</span>
-              <input id="accentInput" type="color" value="#8bd3dd">
             </label>
             <label class="field">
               <span>Sidebar default</span>
@@ -83,10 +72,31 @@
           </div>
         </section>
 
+        <section class="settings-section" id="appearance">
+          <div class="section-copy">
+            <h2>Appearance</h2>
+            <p>Theme and accent changes apply automatically.</p>
+          </div>
+          <div class="control-stack">
+            <label class="field">
+              <span>Theme</span>
+              <select id="themeSelect">
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+                <option value="system">Follow system</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Accent</span>
+              <input id="accentInput" type="color" value="#8bd3dd">
+            </label>
+          </div>
+        </section>
+
         <section class="settings-section" id="workspaces">
           <div class="section-copy">
             <h2>Workspaces</h2>
-            <p>Chrome cannot hide native tabs directly, so Zentab groups tabs and collapses inactive workspaces.</p>
+            <p>Names and colors save automatically. Switch workspaces from the sidebar or new tab.</p>
           </div>
           <div class="list-editor">
             <div class="inline-form">
@@ -111,7 +121,7 @@
         <section class="settings-section" id="shortcuts">
           <div class="section-copy">
             <h2>Quick links</h2>
-            <p>Shown on the Zentab new tab page. All links stay in local extension storage.</p>
+            <p>Save each edited link separately. Links stay on this device.</p>
           </div>
           <div class="list-editor">
             <div class="inline-form">
@@ -125,7 +135,7 @@
 
         <section class="settings-section danger-zone" id="reset">
           <div class="section-copy">
-            <h2>Reset</h2>
+            <h2>Data &amp; reset</h2>
             <p>Restore default settings, workspaces, quick links, and tab mappings. Saved collections are kept.</p>
           </div>
           <button class="danger-button" id="resetButton" type="button">Reset all settings</button>

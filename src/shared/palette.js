@@ -27,7 +27,7 @@ function createZenPalette({ elements, prefix, commands, onError }) {
     if (!open()) return;
     input.setAttribute("aria-label", t("Search commands and open tabs"));
     const query = input.value.trim().toLowerCase();
-    matches = commands().filter(item => !query ||
+    matches = commands().filter(item => !query ? !item.searchOnly :
       [item.title, item.subtitle, item.keywords].some(text => text?.toLowerCase().includes(query))
     );
     list.replaceChildren();
@@ -131,13 +131,59 @@ function createZenPalette({ elements, prefix, commands, onError }) {
   };
 }
 
-function zenTabCommands(tabs, activate) {
-  return tabs.filter(tab => !tab.active).map(tab => ({
-    title: tab.title,
-    subtitle: ZenLocale.t("Tab") + " · " + tab.url,
-    keywords: "switch tab 标签页",
-    run: () => activate(tab.id)
+async function zenCreateWorkspace(request, refresh) {
+  const { t } = ZenLocale;
+  const name = window.prompt(t("Workspace name"), t("New Workspace"))?.trim();
+  if (!name) return;
+  const result = await request({ type: ZenBridge.messages.workspaceCreate, name });
+  if (result.ok) await refresh();
+}
+
+// Keep recent pages immediately reachable. Large saved libraries only enter
+// the result set when typing, and are never sent to content scripts.
+function zenCommands({ state, actions, request, browse, save, copy, extra = [] }) {
+  const { t } = ZenLocale;
+  const msg = ZenBridge.messages;
+  const home = !copy;
+  const internal = path => state.tabs.find(tab => tab.url.split("#")[0] === chrome.runtime.getURL(path));
+  const settings = internal("src/options/options.html");
+  const library = internal("src/collections/collections.html");
+  const activate = tabId => request({ type: msg.activateTab, tabId });
+  const pages = state.tabs.filter(tab => (home || !tab.active) && /^https?:/i.test(tab.url))
+    .sort((a, b) => b.lastAccessed - a.lastAccessed);
+  const tabs = pages.map(tab => ({
+    title: tab.title, subtitle: t("Tab") + " · " + tab.url,
+    keywords: "switch tab 标签页", run: () => activate(tab.id)
   }));
+  const other = state.tabs.filter(tab => !tab.active && !/^https?:/i.test(tab.url) &&
+    !tab.url.startsWith(chrome.runtime.getURL(""))).map(tab => ({
+      title: tab.title, subtitle: t("Tab"), searchOnly: true, run: () => activate(tab.id)
+    }));
+  return [
+    ...tabs.slice(0, 5),
+    ...(browse ? [{
+      title: t(library ? "Switch to collections" : "Open collections"),
+      subtitle: t("Browse saved pages"), keywords: "open collections switch to collections library 打开标签集 切换到标签集",
+      run: browse
+    }] : []),
+    ...(save ? [{
+      title: t(home ? "Save tabs…" : "Save this page…"),
+      subtitle: t(home ? "Choose pages from this window" : "Choose a collection"),
+      keywords: "save collection bookmark 收藏 保存 标签集", run: save
+    }] : []),
+    { id: "settings", title: t(settings ? "Switch to settings" : "Open settings"),
+      subtitle: t("Theme, shortcuts, workspaces"), keywords: "open settings switch to settings options preferences 打开设置 切换到设置",
+      run: () => settings ? activate(settings.id) : request({ type: msg.openOptions }) },
+    ...extra,
+    ...actions.commands(),
+    { id: "new-tab", title: t("New tab"), subtitle: t("Open a Zentab page"),
+      searchOnly: home, keywords: "tab create", run: () => request({ type: msg.newTab }) },
+    ...(copy ? [{ id: "copy-url", title: t("Copy current URL"), subtitle: location.href,
+      keywords: "clipboard url", run: copy }] : []),
+    { id: "close-tab", title: t("Close current tab"), subtitle: t("Close this page"),
+      searchOnly: home, keywords: "tab close", run: () => request({ type: msg.closeCurrentTab }) },
+    ...tabs.slice(5), ...other
+  ];
 }
 
 // Avoid loading arbitrary favicon URLs from other tabs into the current page.

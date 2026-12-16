@@ -28,7 +28,7 @@ function createZenTabActions({ state, request, notify, refresh }) {
   }
 
   async function move(tab, workspace) {
-    const result = await request({ type: "ZEN_MOVE_TAB", tabId: tab.id, workspaceId: workspace.id });
+    const result = await request({ type: ZenBridge.messages.moveTab, tabId: tab.id, workspaceId: workspace.id });
     if (result.ok) notify(t("Moved to {name}.", { name: result.name }));
   }
 
@@ -45,11 +45,11 @@ function createZenTabActions({ state, request, notify, refresh }) {
   function commands() {
     const active = state.tabs.find(tab => tab.active);
     return [
-      ...state.workspaces.map(workspace => ({
+      ...state.workspaces.filter(ws => ws.id !== state.activeWorkspaceId).map(workspace => ({
         title: t("Switch to {name}", { name: workspace.name }),
         subtitle: t("Workspace"),
         keywords: "workspace switch 切换 工作区",
-        run: () => request({ type: "ZEN_WORKSPACE_SWITCH", workspaceId: workspace.id })
+        run: () => request({ type: ZenBridge.messages.workspaceSwitch, workspaceId: workspace.id })
       })),
       ...destinations(active).map(workspace => ({
         title: t("Move current tab to {name}", { name: workspace.name }),
@@ -129,7 +129,7 @@ function createZenTabActions({ state, request, notify, refresh }) {
   }
 
   return {
-    commands, bindSource, bindTarget,
+    commands, workspaceFor, bindSource, bindTarget,
     deferRefresh() {
       deferred = Boolean(dragging || choosing?.isConnected);
       return deferred;

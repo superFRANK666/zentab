@@ -1,4 +1,13 @@
 ZenLocale.add({
+  "Showing {shown} of {total} pages": "显示 {shown} / {total} 个网页",
+  "Add to “{name}”": "添加到「{name}」",
+  "Add pages": "添加网页",
+  "Create collection": "创建标签集",
+  "Create from open pages": "从打开的网页创建",
+  "Open a web page first or import a backup.": "请先打开网页，或导入备份。",
+  "More": "更多",
+  "Export entire collection": "导出整个标签集",
+  "Delete entire collection": "删除整个标签集",
   "Zentab Collections": "Zentab 标签集",
   "Back to new tab": "返回新标签页",
   "Import": "导入",

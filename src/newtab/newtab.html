@@ -23,15 +23,15 @@
             <h1 class="time-line" id="timeLine">00:00</h1>
           </div>
           <div class="topbar-actions">
-            <button class="ghost-button" id="paletteButton" type="button">Commands &amp; tabs</button>
+            <button class="ghost-button" id="paletteButton" type="button">Find tabs &amp; commands</button>
             <button class="icon-button" id="settingsButton" type="button" title="Settings" aria-label="Settings">⚙</button>
           </div>
         </header>
 
         <p id="workspaceSummary"></p>
         <form class="search-panel" id="searchForm">
-          <label class="sr-only" for="searchInput">Search or enter address</label>
-          <input id="searchInput" autocomplete="off" spellcheck="false" placeholder="Search or enter address">
+          <label class="sr-only" for="searchInput">Search the web or enter a URL</label>
+          <input id="searchInput" autocomplete="off" spellcheck="false" placeholder="Search the web or enter a URL">
           <button type="submit">Go</button>
         </form>
 
@@ -45,19 +45,19 @@
             <section class="saved-block" id="savedBlock" hidden>
               <div class="section-heading">
                 <h2>Collections</h2>
-                <a class="text-button" href="../collections/collections.html">View all</a>
+                <a class="save-tabs-link" href="../collections/collections.html#save" id="saveTabs">
+                  <span aria-hidden="true">＋</span> <span>Save tabs</span>
+                </a>
+                <a id="allCollections" class="text-button" href="../collections/collections.html">View all</a>
               </div>
               <div id="collectionList"></div>
               <p id="collectionHint">Save a group of pages to reopen later, even after a restart.</p>
-              <a class="save-tabs-link" href="../collections/collections.html#save" id="saveTabs">
-                <span aria-hidden="true">＋</span> <span>Save tabs</span>
-              </a>
             </section>
           </div>
 
           <div class="surface-block">
             <div class="section-heading">
-              <h2>Recent tabs</h2>
+              <h2>Recent pages</h2>
               <span id="tabCountLabel"></span>
             </div>
             <div class="recent-list" id="recentList"></div>
