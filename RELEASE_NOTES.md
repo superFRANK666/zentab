@@ -1,3 +1,34 @@
+# Zentab v1.4.0 · Mountain Lake
+
+[下载扩展安装包 · Download Zentab-v1.4.0.zip](https://github.com/superFRANK666/zentab/releases/download/v1.4.0/Zentab-v1.4.0.zip) · [运行截图 · Screenshots](https://github.com/superFRANK666/zentab/blob/v1.4.0/README.md#screenshots)
+
+## 更新亮点
+
+- **三种离线背景**　在「设置 → 外观」预览并选择山湖夜色、极光或纯色。极光动画会跟随系统的减少动态效果偏好。
+- **极简视图**　点击新标签页右上角的眼睛按钮，暂时隐藏工作区、快捷链接和列表，保留时钟和搜索框。再次点击或按 Esc 恢复，只影响当前标签页。
+- **更清晰的操作入口**　新标签页采用悬浮工作区栏。网页侧栏和标签集管理页使用统一图标，命令面板显示键盘操作提示，设置导航会高亮当前分区。
+
+## What’s new
+
+- **Offline backgrounds.** Preview Mountain lake, Aurora and Solid under **Settings → Appearance**. Aurora respects your system’s reduced motion preference.
+- **Minimal view.** Click the eye on a new tab to hide the workspace rail, shortcuts and lists. The clock and search stay visible. Click again or press Esc to restore the layout on that tab.
+- **Navigation.** Switch workspaces from a floating rail. The sidebar and Collections share a consistent icon set, the command palette shows keyboard hints, and Settings highlights the current section.
+
+## 安装与升级 · Install and update
+
+桌面版 Chrome 111+。解压上方安装包，在 `chrome://extensions/` 开启开发者模式，点击「加载已解压的扩展程序」，选择包含 `manifest.json` 的目录。升级时请保留原扩展，将文件解压覆盖到原目录，重新加载扩展并刷新网页。本版没有新增权限。
+
+On desktop Chrome 111+, extract the ZIP above. Enable Developer mode at `chrome://extensions/`, choose **Load unpacked** and select the folder containing `manifest.json`. To upgrade, keep the existing extension installed, replace the files in its original folder, reload Zentab and refresh open pages. No additional permissions are required.
+
+## 验证 · Verification
+
+20 项单元测试与 6 组 Chrome 测试通过，覆盖中英文界面、离线运行、4 倍 CPU 降速下的 2 万条链接及并发编辑。<br>
+All 20 unit tests and six Chrome suites passed, including both languages, offline operation and concurrent edits with 20,000 links under 4× CPU throttling.
+
+**SHA-256** `925361a3dc332f2b9bc8dc58987f2ef8136aea37dfb293423f6263f4cef0022f`
+
+[全部变更 · Full changelog](https://github.com/superFRANK666/zentab/compare/v1.3.0...v1.4.0)
+
 # Zentab v1.3.0 · Simplify
 
 [下载扩展安装包 · Download Zentab-v1.3.0.zip](https://github.com/superFRANK666/zentab/releases/download/v1.3.0/Zentab-v1.3.0.zip) · [GitHub Release](https://github.com/superFRANK666/zentab/releases/tag/v1.3.0)

@@ -4,7 +4,7 @@
   <p><strong>用侧栏整理 Chrome 标签页，把一组资料留到下次继续读。</strong></p>
   <p>Organize Chrome tabs in a sidebar and save groups of pages to revisit later.</p>
   <p>
-    <a href="https://github.com/superFRANK666/zentab/releases/download/v1.3.0/Zentab-v1.3.0.zip"><strong>下载 v1.3.0 安装包 · Download ZIP</strong></a>
+    <a href="https://github.com/superFRANK666/zentab/releases/download/v1.4.0/Zentab-v1.4.0.zip"><strong>下载 v1.4.0 安装包 · Download ZIP</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/superFRANK666/zentab/releases/latest">最新发布版 · Latest release</a>
     &nbsp; · &nbsp;
@@ -18,8 +18,8 @@
   </p>
 </div>
 
-> **[Zentab v1.3.0 · Simplify](https://github.com/superFRANK666/zentab/releases/tag/v1.3.0)**　命令面板优先显示最近网页，快捷链接「编辑」直达设置。再次查看标签集会优先复用当前窗口的管理页，保留未完成的编辑。<br>
-> Recent pages appear first in the command palette. **Edit** jumps to Quick links. Reopening Collections reuses an available view in this window and keeps drafts intact.
+> **[Zentab v1.4.0 · Mountain Lake](https://github.com/superFRANK666/zentab/releases/tag/v1.4.0)**　在三种离线背景中选出喜欢的风景。想暂时收起工作区和列表时，点击新标签页右上角的眼睛按钮，按 Esc 恢复。<br>
+> Choose from three offline backgrounds. Click the eye on a new tab for a quieter view with the clock and search box. Press Esc to bring everything back.
 
 ![Zentab 网页侧栏，显示工作区、垂直标签和专注模式按钮 · Vertical tabs and workspaces on a sample page](docs/screenshots/sidebar.png)
 
@@ -27,7 +27,7 @@
 
 Zentab 是一款受 Zen Browser 启发的扩展，适用于 **桌面版 Chrome 111 及以上版本**。工作区用来整理当前打开的标签页，标签集用来保存以后还会用到的网页。数据保存在本机，无需注册或编译。
 
-1. 直接下载 [Zentab-v1.3.0.zip](https://github.com/superFRANK666/zentab/releases/download/v1.3.0/Zentab-v1.3.0.zip)，或在[最新发布页](https://github.com/superFRANK666/zentab/releases/latest)的 **Assets** 中选择文件名以 `Zentab-v` 开头的扩展安装包。
+1. 直接下载 [Zentab-v1.4.0.zip](https://github.com/superFRANK666/zentab/releases/download/v1.4.0/Zentab-v1.4.0.zip)，或在[最新发布页](https://github.com/superFRANK666/zentab/releases/latest)的 **Assets** 中选择文件名以 `Zentab-v` 开头的扩展安装包。
 2. 将 ZIP 解压到准备长期保留的文件夹，确认能直接看到 `manifest.json`、`_locales`、`assets` 和 `src`。
 3. 在 Chrome 地址栏输入 `chrome://extensions/`，开启右上角的**开发者模式**。
 4. 点击**加载已解压的扩展程序**，选择包含 `manifest.json` 的文件夹。
@@ -35,7 +35,7 @@ Zentab 是一款受 Zen Browser 启发的扩展，适用于 **桌面版 Chrome 1
 
 **原目录升级**　将新版文件放到原安装目录，替换旧文件，确保 `manifest.json` 位置不变。在扩展管理页点击 Zentab 卡片上的重新加载按钮，再刷新已打开的网页。请保留安装目录和原有扩展，避免丢失本机设置。
 
-### 用 v1.3.0 接着上次的工作
+### 用 v1.4.0 接着上次的工作
 
 - **保存资料**　先打开需要保存的网页，再到新标签页点击「保存标签页」，按窗口或工作区取出候选网页，再按标题或网址筛选。勾选后新建标签集，或追加到已有标签集。原标签保持打开。只想保存当前网页时，按 `Alt+Shift+P`，搜索「保存此页」。
 - **下次继续**　在侧栏打开「标签集」，按名称、标题或网址搜索。点击星标可将最多 3 个常用标签集固定到新标签页。选择目标工作区后，勾选需要恢复的网页。每次最多在后台打开 20 个，当前窗口已打开的网页可以直接切换过去。
@@ -46,7 +46,7 @@ Zentab 是一款受 Zen Browser 启发的扩展，适用于 **桌面版 Chrome 1
 
 Zentab is a Zen Browser–inspired extension for **desktop Chrome 111 or later**. Workspaces organize open tabs. Collections save links for your next session. Data stays on your device. No account or build step is required.
 
-1. Download [Zentab-v1.3.0.zip](https://github.com/superFRANK666/zentab/releases/download/v1.3.0/Zentab-v1.3.0.zip) directly, or choose the ZIP starting with `Zentab-v` under **Assets** on the [latest release page](https://github.com/superFRANK666/zentab/releases/latest).
+1. Download [Zentab-v1.4.0.zip](https://github.com/superFRANK666/zentab/releases/download/v1.4.0/Zentab-v1.4.0.zip) directly, or choose the ZIP starting with `Zentab-v` under **Assets** on the [latest release page](https://github.com/superFRANK666/zentab/releases/latest).
 2. Extract the ZIP to a permanent folder. Check that `manifest.json`, `_locales`, `assets` and `src` are together in that folder.
 3. Enter `chrome://extensions/` in Chrome’s address bar and enable **Developer mode**.
 4. Click **Load unpacked** and select the folder containing `manifest.json`.
@@ -54,25 +54,17 @@ Zentab is a Zen Browser–inspired extension for **desktop Chrome 111 or later**
 
 **Updating in place** keeps the extension path stable. Replace the files in the original folder, click **Reload** on the Zentab card, then refresh open pages. Keep the extension installed and the folder in place to preserve local settings.
 
-### Pick up where you left off in v1.3.0
+### Pick up where you left off in v1.4.0
 
 - **Save a reading list.** Open the sites first, then choose **Save tabs** on the new tab page. Filter the window or a workspace by title or URL. Save the checked pages to a new or existing collection. The original tabs stay open. For a single web page, press `Alt+Shift+P` and search for **Save this page**.
 - **Resume later.** Open **Collections** in the sidebar and search names, titles or URLs. Star up to three collections to keep them on the new tab page. Pick a workspace and check the links to reopen. Zentab opens up to 20 background tabs per click. Switch directly to a page already open in this window.
 - **Move tabs.** Drag a sidebar or recent tab onto a workspace, use the ↗ menu, or search for **Move current tab to** in the command palette. Unpin pinned tabs or remove manually grouped tabs from their Chrome group before moving them.
 - **Choose a language.** Open the gear on the new tab page and go to **General → Language**. Choose the browser default, English or 简体中文. Custom names stay as you entered them.
 
-## 主分支界面预览 · UI preview on main
-
-主分支 v1.4.0 在「设置 → 外观」提供山湖夜色、极光和纯色背景。新标签页右上角的眼睛按钮可暂时隐藏工作区、快捷链接和列表。再次点击或按 Esc 恢复。背景和图标均随扩展离线提供。正式版下载仍为 v1.3.0。
-
-In the v1.4.0 source build, choose Mountain lake, Aurora or Solid under **Settings → Appearance**. Click the eye on a new tab to hide the workspace rail, shortcuts and lists for that tab. Click again or press Esc to restore them. The background and [Lucide icons](assets/lucide-LICENSE.txt) ship locally. The current release download is v1.3.0.
-
-![新版新标签页 · New tab preview](docs/screenshots/preview-1.4.jpg)
-
 ## Screenshots
 
-以下截图和页首侧栏均来自 Chrome 中实际运行的 v1.3.0，网页和标签为演示内容。<br>
-Captured in Chrome with Zentab v1.3.0, using sample pages and tabs.
+以下截图和页首侧栏均来自 Chrome 中实际运行的 v1.4.0，网页和标签为演示内容。<br>
+Captured in Chrome with Zentab v1.4.0, using sample pages and tabs.
 
 ### 标签集 · Collections
 
@@ -98,6 +90,13 @@ Switch workspaces on the left or jump back into a pinned collection or recent ta
 
 ![新标签页显示时钟、搜索、快捷链接、标签集和最近标签 · New tab with clock, search, shortcuts, collections and recent tabs](docs/screenshots/new-tab.png)
 
+### 极简视图 · Minimal view
+
+点击眼睛按钮，只在当前新标签页隐藏工作区、快捷链接和列表。再次点击或按 Esc 恢复。<br>
+Click the eye to hide the workspace rail, shortcuts and lists on this tab only. Click again or press Esc to restore them.
+
+![极简视图保留时钟和搜索框 · Clock and search in minimal view](docs/screenshots/preview-1.4.jpg)
+
 ### 命令面板 · Command palette
 
 在新标签页按 `Alt+Shift+P`，输入 `coast` 找到一个标签集和两个打开的标签。按 ↑ / ↓ 选择，Enter 打开，Esc 关闭。<br>
@@ -107,10 +106,10 @@ Type `coast` on the new tab palette to find one collection and two open tabs. Us
 
 ### 设置 · Settings
 
-切换语言、主题和搜索引擎，编辑工作区名称和颜色。<br>
-Choose a language, theme and search engine, then customize workspace names and colors.
+在「外观」中预览山湖夜色、极光和纯色背景。背景与图标均随扩展提供，可离线使用。<br>
+Preview Mountain lake, Aurora or Solid under **Appearance**. The backgrounds and [Lucide icons](assets/lucide-LICENSE.txt) are available offline.
 
-![浅色设置页与工作区编辑器 · Light theme settings and workspace editor](docs/screenshots/settings.png)
+![浅色设置页与背景预览 · Light theme settings and background previews](docs/screenshots/settings.png)
 
 ## Shortcuts
 
