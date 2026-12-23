@@ -43,6 +43,7 @@ export function normalizeSettings(settings = {}) {
     }));
 
   if (!["auto", "en", "zh-CN"].includes(merged.language)) merged.language = "auto";
+  if (!["lake", "aurora", "solid"].includes(merged.scene)) merged.scene = DEFAULT_SETTINGS.scene;
   if (!["dark", "light", "system"].includes(merged.theme)) {
     merged.theme = "dark";
   }

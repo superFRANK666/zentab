@@ -157,27 +157,7 @@ aside {
   border-radius: 13px;
 }
 .collection[aria-current=true] { background: var(--highlight); }
-.collection[aria-current=true] .folder { color: var(--tint); }
-.folder {
-  width: 21px;
-  height: 16px;
-  border: 1.6px solid;
-  border-radius: 4px;
-  position: relative;
-  color: var(--subtle);
-  flex: none;
-}
-.folder::before {
-  content: "";
-  position: absolute;
-  top: -5px;
-  left: 0;
-  height: 4px;
-  width: 9px;
-  border: 1.5px solid;
-  border-bottom: 0;
-  border-radius: 3px 4px 0 0;
-}
+.collection[aria-current=true] svg { color: var(--tint); }
 .copy { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .copy strong, .copy small {
   text-overflow: ellipsis;
@@ -369,4 +349,31 @@ footer { margin-top: 22px; justify-content: flex-end; }
 #captureTitle { overflow-wrap: anywhere; }
 @media (max-width: 520px) {
   .detail-header .actions { margin-inline-start: auto; }
+}
+
+.brand { background: var(--accent); color: var(--accent-ink); }
+.brand svg { width: 23px; height: 23px; }
+.toolbar button { border-color: var(--line); }
+.page-header {
+  position: relative;
+  margin-block: 28px 22px;
+  padding: clamp(20px, 3.5vw, 42px);
+  border-radius: 24px;
+  color: white;
+  background: linear-gradient(100deg, #081a32ed, #13283c77 68%, #0c1c2d22), url("../../assets/dusk.jpg") center 42%/cover;
+  box-shadow: var(--lift);
+}
+.page-header p { color: #f1f7ff; text-shadow: 0 1px 6px #04121e; }
+.page-header h1 { font-size: clamp(32px, 4vw, 44px); }
+#library, #empty { box-shadow: var(--lift); }
+#collectionCount { background: var(--tinted); padding: 2px 8px; color: var(--highlight-ink); border-radius: 14px; }
+#collections .collection[aria-current=true] { background: var(--tinted); box-shadow: inset 3px 0 var(--highlight-ink); }
+#collections .collection svg { width: 20px; height: 20px; }
+#addButton { background: var(--tinted); color: var(--highlight-ink); }
+#links li:hover { background-color: var(--hover); border-radius: 12px; }
+.restore { background: linear-gradient(115deg, var(--tinted), var(--bg-soft)); }
+dialog::backdrop { background: #030e20a3; backdrop-filter: blur(5px); }
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open], #more[open] .more-actions { animation: reveal .17s ease-out; }
+  @keyframes reveal { from { opacity: 0; transform: translateY(5px); } }
 }

@@ -26,6 +26,8 @@ let state;
 let busy = false;
 let revision = 0;
 
+qs(".brand").replaceChildren(zenIcon("mountain-snow"));
+qs("#addButton").prepend(zenIcon("plus"));
 applyLanguage("auto");
 init().catch(report);
 
@@ -211,8 +213,7 @@ function render() {
     button.className = "collection";
     button.title = entry.name;
     button.setAttribute("aria-current", entry === current);
-    const icon = document.createElement("span");
-    icon.className = "folder";
+    const icon = zenIcon(entry.pinned ? "star" : "folder");
     const detail = (entry.pinned ? t("Pinned") + " · " : "") + pageCount(entry.links.length);
     button.append(icon, copy(entry.name, detail));
     button.onclick = () => {

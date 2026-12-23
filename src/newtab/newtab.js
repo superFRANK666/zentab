@@ -37,6 +37,12 @@ async function init() {
   bindElements();
   toast = createToast(document.body);
   palette = createZenPalette({ elements, prefix: "", commands: () => state.commands, onError: toast });
+  for (const [selector, icon] of Object.entries({
+    ".brand-mark": "mountain-snow", "#paletteButton": "command", "#settingsButton": "settings",
+    "#createWorkspaceButton": "plus", "#editShortcutsButton": "pencil", "#quietButton": "eye",
+    "#searchForm": "search", "#searchForm button": "arrow-right", "#saveTabs": "plus",
+    "#savedBlock h2": "layers", ".surface-block h2": "clock-3", "#collectionHint": "folder-open"
+  })) qs(selector).prepend(zenIcon(icon, selector === ".brand-mark" ? 27 : 18));
   bindEvents();
   updateClock();
   qs("#searchInput").focus();
@@ -69,6 +75,16 @@ function bindElements() {
 }
 
 function bindEvents() {
+  const quiet = qs("#quietButton");
+  quiet.onclick = () => {
+    const minimal = document.body.classList.toggle("minimal");
+    quiet.setAttribute("aria-pressed", String(minimal));
+    quiet.replaceChildren(zenIcon(minimal ? "eye-off" : "eye"));
+  };
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !event.isComposing && !event.defaultPrevented &&
+        document.body.classList.contains("minimal")) quiet.click();
+  });
   elements.searchForm.addEventListener("submit", (event) => {
     event.preventDefault();
     openInput(elements.searchInput.value);
@@ -146,7 +162,7 @@ function renderCollections() {
     name.textContent = entry.name;
     const count = document.createElement("span");
     count.textContent = t(entry.count === 1 ? "1 page" : "{count} pages", entry);
-    link.append(name, count);
+    link.append(zenIcon(entry.pinned ? "star" : "folder", 17), name, count);
     elements.collectionList.append(link);
   }
 }
@@ -172,6 +188,7 @@ async function refresh() {
   state.pageCount = response.pageCount;
   state.recentTabs = response.recentTabs || [];
 
+  document.documentElement.dataset.scene = state.settings.scene;
   applyTheme(state.settings);
   if (languageChanged) {
     updateClock();
@@ -191,7 +208,13 @@ function updateClock() {
   if (document.hidden) return;
   clockTimer = setTimeout(updateClock, 60000 - Date.now() % 60000);
   const parts = formatDateTime(new Date());
-  elements.timeLine.textContent = parts.time;
+  const [time, suffix] = parts.time.split(/\s+(?=[AP]M$)/i);
+  elements.timeLine.textContent = time;
+  if (suffix) {
+    const period = document.createElement("small");
+    period.textContent = suffix;
+    elements.timeLine.append(period);
+  }
   elements.dateLine.textContent = parts.date;
 }
 
@@ -205,6 +228,7 @@ function renderWorkspaces() {
     button.className = "workspace-dot";
     button.type = "button";
     button.title = workspace.name;
+    button.dataset.color = workspace.color;
     button.setAttribute("aria-label", workspace.name);
     button.setAttribute("aria-pressed", workspace.id === state.activeWorkspaceId);
     button.textContent = Array.from(workspace.name)[0].toUpperCase();
@@ -214,6 +238,11 @@ function renderWorkspaces() {
     elements.workspaceList.append(button);
   }
 }
+
+const shortcutIcons = new Map([
+  ["github.com", "code-xml"], ["developer.chrome.com", "book-open"], ["mail.google.com", "mail"],
+  ["calendar.google.com", "calendar-days"], ["keep.google.com", "notebook-pen"], ["google.com", "globe"]
+]);
 
 function renderShortcuts() {
   elements.shortcutGrid.replaceChildren();
@@ -227,9 +256,14 @@ function renderShortcuts() {
 
     const title = document.createElement("strong");
     title.textContent = shortcut.title;
-    const url = document.createElement("span");
-    url.textContent = displayUrl(shortcut.url);
-    button.append(title, url);
+    const host = displayUrl(shortcut.url);
+    const symbol = document.createElement("span");
+    const icon = shortcutIcons.get(host);
+    if (icon) symbol.append(zenIcon(icon, 23));
+    else symbol.textContent = Array.from(shortcut.title)[0].toUpperCase();
+    symbol.dataset.icon = icon || "custom";
+    button.title = host;
+    button.append(symbol, title);
     elements.shortcutGrid.append(button);
   }
 }
@@ -269,6 +303,7 @@ function renderRecentTabs() {
     const empty = document.createElement("p");
     empty.className = "empty";
     empty.textContent = t("No recent tabs yet.");
+    empty.prepend(zenIcon("clock-3", 24));
     elements.recentList.append(empty);
   }
 }
@@ -285,7 +320,7 @@ function buildCommands() {
     browse: privateWindow ? null : () => openLibrary(),
     save: qs("#saveTabs").hidden ? null : () => openLibrary("save"),
     extra: state.collections.map(entry => ({
-      title: entry.name, searchOnly: true,
+      icon: "folder", title: entry.name, searchOnly: true,
       subtitle: t("Collections") + " · " + t(entry.count === 1 ? "1 page" : "{count} pages", entry),
       keywords: "collection 标签集",
       run: () => openLibrary(entry.id)

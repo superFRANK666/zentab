@@ -24,6 +24,7 @@ export const DEFAULT_SHORTCUTS = Object.freeze([
 export const DEFAULT_SETTINGS = Object.freeze({
   version: 1,
   theme: "dark",
+  scene: "lake",
   language: "auto",
   searchEngine: "google",
   accent: "#8bd3dd",

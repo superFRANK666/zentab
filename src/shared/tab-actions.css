@@ -25,3 +25,22 @@
   outline: 2px solid currentColor;
   outline-offset: -2px;
 }
+
+:is(.palette-item, .zen-palette-item) {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  row-gap: 0;
+  column-gap: 10px;
+  align-items: center;
+}
+:is(.palette-item, .zen-palette-item) svg {
+  grid-row: span 2;
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  border-radius: 10px;
+}
+:is(.palette-item, .zen-palette-item).is-selected svg {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}

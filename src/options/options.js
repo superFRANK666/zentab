@@ -20,6 +20,22 @@ document.addEventListener("DOMContentLoaded", init);
 async function init() {
   applyLanguage("auto");
   bindElements();
+  qs(".brand > span").replaceChildren(zenIcon("mountain-snow", 26));
+  const links = [...document.querySelectorAll(".settings-nav a")];
+  const icons = ["sliders-horizontal", "palette", "layout-grid", "layers", "rotate-ccw"];
+  links.forEach((link, i) => link.prepend(zenIcon(icons[i])));
+  const sections = links.map(link => qs(link.hash));
+  const updateNavigation = () => {
+    let active = sections.findLastIndex(section => section.getBoundingClientRect().top <= 90);
+    if (window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2) active = sections.length - 1;
+    links.forEach((link, i) => {
+      if (i === Math.max(0, active)) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    });
+  };
+  window.addEventListener("scroll", updateNavigation, { passive: true });
+  window.addEventListener("resize", updateNavigation);
+  updateNavigation();
   toast = createToast(document.body);
   bindEvents((await chrome.tabs.getCurrent()).id);
   await refresh();
@@ -61,6 +77,7 @@ function bindEvents(tabId) {
     if (!result.ok) toast(result.error);
   });
 
+  qs(".scenes").addEventListener("change", saveAppearance);
   elements.searchEngineSelect.addEventListener("change", saveAppearance);
   elements.languageSelect.addEventListener("change", saveAppearance);
   elements.themeSelect.addEventListener("change", saveAppearance);
@@ -101,6 +118,9 @@ async function refresh() {
 }
 
 function fillAppearance() {
+  for (const radio of document.querySelectorAll('[name="scene"]')) {
+    radio.checked = radio.value === state.settings.scene;
+  }
   elements.searchEngineSelect.value = state.settings.searchEngine;
   elements.languageSelect.value = state.settings.language;
   elements.themeSelect.value = state.settings.theme || "dark";
@@ -111,6 +131,7 @@ function fillAppearance() {
 
 function collectAppearance() {
   return {
+    scene: qs('[name="scene"]:checked')?.value || "lake",
     searchEngine: elements.searchEngineSelect.value,
     language: elements.languageSelect.value,
     theme: elements.themeSelect.value,
@@ -128,7 +149,7 @@ async function saveAppearance(event) {
     sidebarModeSelect: "sidebarMode",
     immersiveDefaultInput: "immersiveDefault"
   };
-  const key = fields[event?.target.id] || "accent";
+  const key = event?.target.name === "scene" ? "scene" : fields[event?.target.id] || "accent";
   const appearance = collectAppearance();
   const patch = { [key]: appearance[key] };
   if (state.saveTimer) patch.accent = appearance.accent;

@@ -93,6 +93,13 @@
   }
 
   const { t } = ZenLocale;
+  for (const [id, name] of Object.entries({
+    brandButton: "panel-left", pinButton: "pin", closeButton: "x",
+    addWorkspaceButton: "layout-grid", newTabButton: "plus", edgeHandle: "mountain-snow"
+  })) elements[id].replaceChildren(zenIcon(name, id === "edgeHandle" ? 20 : 16));
+  elements.paletteButton.prepend(zenIcon("command"));
+  elements.collectionsButton.prepend(zenIcon("layers"));
+  elements.immersiveButton.prepend(zenIcon("scan-eye"));
   const applyLanguage = ZenLocale.bind(shadow);
   applyLanguage("auto");
   const actions = createZenTabActions({ state, request, notify, refresh });
@@ -178,7 +185,7 @@
   function render() {
     if (!state.settings) return;
     host.dataset.theme = state.settings.theme === "system" ? (lightMode.matches ? "light" : "dark") : state.settings.theme;
-    elements.brandButton.textContent = state.collapsed ? "›" : "‹";
+    elements.brandButton.setAttribute("aria-expanded", String(!state.collapsed));
     elements.sidebar.inert = !state.visible;
     elements.edgeHandle.inert = state.visible;
     elements.pinButton.setAttribute("aria-pressed", state.pinned);
@@ -305,14 +312,14 @@
       save: privateTab ? null : () => openCollections(true),
       extra: [
         {
-          id: "toggle-sidebar",
+          id: "toggle-sidebar", icon: "panel-left",
           title: t("Toggle Zen sidebar"),
           subtitle: t(state.visible ? "Hide overlay" : "Show overlay"),
           keywords: "sidebar overlay",
           run: toggleSidebar
         },
         {
-          id: "toggle-focus-mode",
+          id: "toggle-focus-mode", icon: "scan-eye",
           title: t("Toggle focus mode"),
           subtitle: t(state.immersive ? "Restore page chrome" : "Mute sticky distractions"),
           keywords: "focus ads sticky",

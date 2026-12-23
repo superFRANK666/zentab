@@ -1,5 +1,13 @@
 // Extension pages only. Keep these strings out of website content scripts.
 ZenLocale.add({
+  "Minimal view": "极简视图",
+  "New tab background": "新标签页背景",
+  "Mountain lake": "山湖夜色",
+  "Aurora": "极光",
+  "Solid": "纯色",
+  "Navigate": "切换",
+  "Choose": "选择",
+  "Dismiss": "关闭",
   "Window · {shown}/{total}": "本窗口 · {shown}/{total} 个网页",
   "Recent pages": "最近网页",
   "Search the web or enter a URL": "搜索网页或输入网址",

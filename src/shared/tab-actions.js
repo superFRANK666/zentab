@@ -46,13 +46,13 @@ function createZenTabActions({ state, request, notify, refresh }) {
     const active = state.tabs.find(tab => tab.active);
     return [
       ...state.workspaces.filter(ws => ws.id !== state.activeWorkspaceId).map(workspace => ({
-        title: t("Switch to {name}", { name: workspace.name }),
+        icon: "layout-grid", title: t("Switch to {name}", { name: workspace.name }),
         subtitle: t("Workspace"),
         keywords: "workspace switch 切换 工作区",
         run: () => request({ type: ZenBridge.messages.workspaceSwitch, workspaceId: workspace.id })
       })),
       ...destinations(active).map(workspace => ({
-        title: t("Move current tab to {name}", { name: workspace.name }),
+        icon: "arrow-right", title: t("Move current tab to {name}", { name: workspace.name }),
         subtitle: t("Move to workspace"),
         keywords: "move send tab workspace 移动 发送 工作区",
         run: () => move(active, workspace)

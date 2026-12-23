@@ -60,7 +60,7 @@ function createZenPalette({ elements, prefix, commands, onError }) {
       title.textContent = command.title;
       const detail = document.createElement("span");
       detail.textContent = command.subtitle;
-      button.append(title, detail);
+      button.append(zenIcon(command.icon || "command", 17), title, detail);
       rows.append(button);
     });
     if (matches.length > pageSize) {
@@ -152,26 +152,26 @@ function zenCommands({ state, actions, request, browse, save, copy, extra = [] }
   const pages = state.tabs.filter(tab => (home || !tab.active) && /^https?:/i.test(tab.url))
     .sort((a, b) => b.lastAccessed - a.lastAccessed);
   const tabs = pages.map(tab => ({
-    title: tab.title, subtitle: t("Tab") + " · " + tab.url,
+    icon: "globe", title: tab.title, subtitle: t("Tab") + " · " + tab.url,
     keywords: "switch tab 标签页", run: () => activate(tab.id)
   }));
   const other = state.tabs.filter(tab => !tab.active && !/^https?:/i.test(tab.url) &&
     !tab.url.startsWith(chrome.runtime.getURL(""))).map(tab => ({
-      title: tab.title, subtitle: t("Tab"), searchOnly: true, run: () => activate(tab.id)
+      icon: "globe", title: tab.title, subtitle: t("Tab"), searchOnly: true, run: () => activate(tab.id)
     }));
   return [
     ...tabs.slice(0, 5),
     ...(browse ? [{
-      title: t(library ? "Switch to collections" : "Open collections"),
+      icon: "layers", title: t(library ? "Switch to collections" : "Open collections"),
       subtitle: t("Browse saved pages"), keywords: "open collections switch to collections library 打开标签集 切换到标签集",
       run: browse
     }] : []),
     ...(save ? [{
-      title: t(home ? "Save tabs…" : "Save this page…"),
+      icon: "folder", title: t(home ? "Save tabs…" : "Save this page…"),
       subtitle: t(home ? "Choose pages from this window" : "Choose a collection"),
       keywords: "save collection bookmark 收藏 保存 标签集", run: save
     }] : []),
-    { id: "settings", title: t(settings ? "Switch to settings" : "Open settings"),
+    { id: "settings", icon: "settings", title: t(settings ? "Switch to settings" : "Open settings"),
       subtitle: t("Theme, shortcuts, workspaces"), keywords: "open settings switch to settings options preferences 打开设置 切换到设置",
       run: () => settings ? activate(settings.id) : request({ type: msg.openOptions }) },
     ...extra,

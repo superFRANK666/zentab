@@ -7,53 +7,48 @@
     <link rel="stylesheet" href="./newtab.css">
   </head>
   <body>
+    <header class="topbar">
+      <strong class="brand-mark">Zentab</strong>
+      <span id="workspaceSummary"></span>
+      <div class="topbar-actions">
+        <button id="paletteButton" title="Find tabs &amp; commands" aria-label="Find tabs &amp; commands"><span>Find tabs &amp; commands</span></button>
+        <button id="quietButton" title="Minimal view" aria-label="Minimal view" aria-pressed="false"></button>
+        <button id="settingsButton" title="Settings" aria-label="Settings"></button>
+      </div>
+    </header>
     <main class="app-shell">
       <aside class="workspace-rail" aria-label="Workspaces">
-        <div class="brand-mark" title="Zentab">
-          <span>Z</span>
-        </div>
         <nav class="workspace-list" id="workspaceList"></nav>
-        <button class="rail-button" id="createWorkspaceButton" type="button" title="New workspace" aria-label="New workspace">+</button>
+        <button class="rail-button" id="createWorkspaceButton" type="button" title="New workspace" aria-label="New workspace"></button>
       </aside>
 
       <section class="stage" aria-label="New tab">
-        <header class="topbar">
-          <div>
-            <p class="date-line" id="dateLine"></p>
-            <h1 class="time-line" id="timeLine">00:00</h1>
-          </div>
-          <div class="topbar-actions">
-            <button class="ghost-button" id="paletteButton" type="button">Find tabs &amp; commands</button>
-            <button class="icon-button" id="settingsButton" type="button" title="Settings" aria-label="Settings">⚙</button>
-          </div>
-        </header>
-
-        <p id="workspaceSummary"></p>
+        <div class="clock">
+          <h1 id="timeLine">00:00</h1>
+          <p id="dateLine"></p>
+        </div>
         <form class="search-panel" id="searchForm">
           <label class="sr-only" for="searchInput">Search the web or enter a URL</label>
           <input id="searchInput" autocomplete="off" spellcheck="false" placeholder="Search the web or enter a URL">
-          <button type="submit">Go</button>
+          <button type="submit" title="Go" aria-label="Go"></button>
         </form>
 
-        <section class="surface-grid">
-          <div class="surface-block">
+        <section class="quick" aria-label="Shortcuts">
+          <div id="shortcutGrid"></div>
+          <button id="editShortcutsButton" title="Edit" aria-label="Edit"></button>
+        </section>
+        <div class="surface-grid">
+          <section class="saved-block" id="savedBlock" hidden>
             <div class="section-heading">
-              <h2>Shortcuts</h2>
-              <button class="text-button" id="editShortcutsButton" type="button">Edit</button>
+              <h2>Collections</h2>
+              <a class="save-tabs-link" href="../collections/collections.html#save" id="saveTabs">
+                <span>Save tabs</span>
+              </a>
+              <a id="allCollections" class="text-button" href="../collections/collections.html">View all</a>
             </div>
-            <div class="shortcut-grid" id="shortcutGrid"></div>
-            <section class="saved-block" id="savedBlock" hidden>
-              <div class="section-heading">
-                <h2>Collections</h2>
-                <a class="save-tabs-link" href="../collections/collections.html#save" id="saveTabs">
-                  <span aria-hidden="true">＋</span> <span>Save tabs</span>
-                </a>
-                <a id="allCollections" class="text-button" href="../collections/collections.html">View all</a>
-              </div>
-              <div id="collectionList"></div>
-              <p id="collectionHint">Save a group of pages to reopen later, even after a restart.</p>
-            </section>
-          </div>
+            <div id="collectionList"></div>
+            <p class="empty" id="collectionHint">Save a group of pages to reopen later, even after a restart.</p>
+          </section>
 
           <div class="surface-block">
             <div class="section-heading">
@@ -62,7 +57,7 @@
             </div>
             <div class="recent-list" id="recentList"></div>
           </div>
-        </section>
+        </div>
       </section>
     </main>
 
@@ -70,9 +65,11 @@
       <div class="palette-panel" role="dialog" aria-modal="true" aria-label="Command palette">
         <input id="paletteInput" autocomplete="off" spellcheck="false" placeholder="Search commands and open tabs">
         <div class="palette-list" id="paletteList"></div>
+        <footer><kbd>↑ ↓</kbd> <span>Navigate</span> <kbd>↵</kbd> <span>Choose</span> <kbd>Esc</kbd> <span>Dismiss</span></footer>
       </div>
     </section>
 
+    <script src="../shared/icons.js"></script>
     <script src="../shared/locale.js"></script>
     <script src="../shared/page-strings.js"></script>
     <script src="../shared/palette.js"></script>

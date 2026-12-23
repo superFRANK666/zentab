@@ -61,6 +61,14 @@ Zentab is a Zen Browser–inspired extension for **desktop Chrome 111 or later**
 - **Move tabs.** Drag a sidebar or recent tab onto a workspace, use the ↗ menu, or search for **Move current tab to** in the command palette. Unpin pinned tabs or remove manually grouped tabs from their Chrome group before moving them.
 - **Choose a language.** Open the gear on the new tab page and go to **General → Language**. Choose the browser default, English or 简体中文. Custom names stay as you entered them.
 
+## 主分支界面预览 · UI preview on main
+
+主分支 v1.4.0 在「设置 → 外观」提供山湖夜色、极光和纯色背景。新标签页右上角的眼睛按钮可暂时隐藏工作区、快捷链接和列表。再次点击或按 Esc 恢复。背景和图标均随扩展离线提供。正式版下载仍为 v1.3.0。
+
+In the v1.4.0 source build, choose Mountain lake, Aurora or Solid under **Settings → Appearance**. Click the eye on a new tab to hide the workspace rail, shortcuts and lists for that tab. Click again or press Esc to restore them. The background and [Lucide icons](assets/lucide-LICENSE.txt) ship locally. The current release download is v1.3.0.
+
+![新版新标签页 · New tab preview](docs/screenshots/preview-1.4.jpg)
+
 ## Screenshots
 
 以下截图和页首侧栏均来自 Chrome 中实际运行的 v1.3.0，网页和标签为演示内容。<br>
@@ -160,6 +168,7 @@ node --test tests/*.test.mjs
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 node tests/browser.cjs
+node tests/appearance.browser.cjs
 node tests/collections.browser.cjs
 node tests/overlay.browser.cjs
 node tests/navigation.browser.cjs
@@ -176,5 +185,5 @@ Set `CHROMIUM_PATH` to an existing Chrome for Testing executable or `ZENTAB_DIR`
 Package the committed extension files from the repository root.
 
 ```sh
-git archive --format=zip --output=Zentab-v1.3.0.zip HEAD manifest.json _locales assets src
+git archive --format=zip --output=Zentab-v1.4.0.zip HEAD manifest.json _locales assets src
 ```

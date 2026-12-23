@@ -363,7 +363,6 @@
 
 .zen-palette-item {
   width: 100%;
-  display: block;
   padding: 12px 14px;
   border-radius: 15px;
 }
@@ -495,3 +494,36 @@
 
 .zen-sidebar .zen-brand { font-size: 22px; line-height: 1; }
 .zen-sidebar .zen-mini-button { font-size: 16px; line-height: 1; }
+
+.zen-sidebar, .zen-palette-panel {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 9%, transparent), transparent 42%), rgba(10, 18, 30, .94);
+  box-shadow: 0 16px 60px #030d2244, inset 0 1px #ffffff12;
+}
+.zen-brand, .zen-icon-button, .zen-mini-button, .zen-edge-handle { display: inline-grid; place-items: center; padding: 0; }
+.zen-sidebar .zen-title-block strong { font-size: 16px; letter-spacing: -.4px; }
+.zen-workspace-item small {
+  padding: 2px 6px;
+  background: color-mix(in srgb, var(--zen-text) 7%, transparent);
+  border-radius: 10px;
+}
+.zen-workspace-item.is-active .zen-color-dot { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent); }
+.zen-sidebar-footer { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+.zen-footer-button {
+  height: auto;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  border-color: color-mix(in srgb, var(--zen-text) 8%, transparent);
+}
+.zen-footer-button[hidden] { display: none; }
+.zen-footer-button svg { color: color-mix(in srgb, var(--accent) 40%, var(--zen-text)); }
+.zen-sidebar.is-collapsed .zen-sidebar-footer { display: none; }
+.zen-palette-item.is-selected { box-shadow: inset 3px 0 var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .zen-footer-button svg { transition: transform .2s; }
+  .zen-footer-button:hover svg { transform: translateY(-2px); }
+}
